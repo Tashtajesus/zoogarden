@@ -44,6 +44,7 @@ let step = 'cart';         // какой экран корзины открыт:
 let lastOrderLink = '';    // готовая ссылка на WhatsApp
 let lastOrderText = '';    // текст заказа для предпросмотра
 let lastClient = null;     // данные клиента из формы
+let orderNumber = null;    // номер текущего заказа, например '0412-K7RM'
 
 /* =========================================================
    3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -486,6 +487,7 @@ function renderDoneStep() {
   $('#drawerBody').innerHTML = `
     <div class="done">
       <h3>Проверьте заказ</h3>
+      <p class="order-number">Номер заказа: <b>${escapeHtml(orderNumber)}</b></p>
       <p class="hint">Кнопка откроет WhatsApp в чате с магазином. Сообщение уже будет набрано, останется нажать «Отправить».</p>
       <pre class="preview">${escapeHtml(lastOrderText)}</pre>
       <p class="hint">Если WhatsApp не открылся, напишите нам на номер <span class="phone-copy">+${escapeHtml(SHOP.whatsapp)}</span></p>
@@ -505,6 +507,19 @@ function renderAll() {
 /* =========================================================
    6. ЗАКАЗ — собираем текст и ссылку на WhatsApp
    ========================================================= */
+// Номер заказа: день и месяц + 5 случайных символов, например '0412-K7RMX'.
+// Без похожих символов (0/O, 1/I/L), чтобы номер было легко продиктовать.
+// 5 символов — около 28 млн вариантов на каждый день, совпадение практически невозможно.
+// Сквозной нумерации (1, 2, 3…) нет: для неё нужен сервер, который считает заказы.
+function makeOrderNumber() {
+  const now = new Date();
+  const pad = number => String(number).padStart(2, '0');
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(5));   // надёжные случайные числа браузера
+  const random = Array.from(bytes, byte => alphabet[byte % alphabet.length]).join('');
+  return `${pad(now.getDate())}${pad(now.getMonth() + 1)}-${random}`;
+}
+
 // Текст заказа собирается по шаблону из админки («Настройки» → «Сообщение о заказе»)
 function buildOrderText(client) {
   const subtotal = getSubtotal();
@@ -519,6 +534,7 @@ function buildOrderText(client) {
   });
 
   return ShopDB.renderOrderTemplate(SHOP.orderTemplate, {
+    'номер': orderNumber,
     'магазин': SHOP.name,
     'товары': items.join('\n'),
     'сумма': formatPrice(subtotal),
@@ -555,6 +571,8 @@ function handleOrderSubmit(event) {
 
   if (errors.name || errors.phone || errors.address) return;
 
+  // Номер создаётся один раз на заказ: если покупатель вернётся и поправит данные, номер останется тем же
+  orderNumber ??= makeOrderNumber();
   lastOrderText = buildOrderText(client);
   // encodeURIComponent превращает пробелы, переносы строк и кириллицу в безопасный для ссылки вид
   lastOrderLink = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(lastOrderText)}`;
@@ -599,7 +617,7 @@ function handleAction(event) {
   if (action === 'checkout') { step = 'checkout'; renderDrawer(); }
   if (action === 'back') { step = 'cart'; renderDrawer(); }
   if (action === 'back-to-form') { step = 'checkout'; renderDrawer(); }
-  if (action === 'new-order') { cart.clear(); saveCart(); lastClient = null; step = 'cart'; renderAll(); closeDrawer(); }
+  if (action === 'new-order') { cart.clear(); saveCart(); lastClient = null; orderNumber = null; step = 'cart'; renderAll(); closeDrawer(); }
 }
 
 $('#productGrid').addEventListener('click', handleAction);

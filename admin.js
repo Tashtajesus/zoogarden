@@ -671,6 +671,7 @@ function renderWhatsappHint() {
 // Предпросмотр шаблона на выдуманном заказе
 function renderTemplatePreview() {
   const sample = {
+    'номер': '0412-K7RMX',
     'магазин': data.settings.name,
     'товары': [
       `1. Sirius Сухой корм для кошек, 1,5 кг — 2 шт × ${formatPrice(6900)} = ${formatPrice(13800)}`,
