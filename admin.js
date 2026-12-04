@@ -970,47 +970,124 @@ function phoneDigits(phone) {
 $('#orderStatusFilter').innerHTML = `<option value="">Все статусы</option>${
   Object.entries(ORDER_STATUSES).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}`;
 
-// Список товаров для фильтра — из тех, что встречаются в заказах
+/* --- Фильтр по товарам: несколько галочек --- */
+const selectedProducts = new Set();   // id отмеченных товаров
+
+const itemTitle = item => [item.brand, item.name].filter(Boolean).join(' ');
+
+// Список товаров для фильтра — из тех, что встречаются в заказах, с числом заказов
 function fillProductFilter() {
-  const select = $('#orderProductFilter');
-  const current = select.value;
-  const names = new Map();
+  const found = new Map();   // id → { title, count }
   for (const order of orders) {
-    for (const item of order.items ?? []) names.set(item.id, [item.brand, item.name].filter(Boolean).join(' '));
+    const idsInOrder = new Set((order.items ?? []).map(item => item.id));
+    for (const item of order.items ?? []) {
+      if (!found.has(item.id)) found.set(item.id, { title: itemTitle(item), count: 0 });
+    }
+    for (const id of idsInOrder) found.get(id).count++;
   }
-  const options = [...names].sort((a, b) => a[1].localeCompare(b[1], 'ru'));
-  select.innerHTML = `<option value="">Все товары</option>${
-    options.map(([id, name]) => `<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join('')}`;
-  select.value = names.has(current) ? current : '';
+  // Отмеченные товары, которых больше нет в заказах, снимаем
+  for (const id of selectedProducts) if (!found.has(id)) selectedProducts.delete(id);
+
+  const query = $('#orderProductQuery').value.trim().toLowerCase();
+  const options = [...found]
+    .filter(([, product]) => product.title.toLowerCase().includes(query))
+    .sort((a, b) => a[1].title.localeCompare(b[1].title, 'ru'));
+
+  $('#orderProductOptions').innerHTML = options.map(([id, product]) => `
+    <label class="multi-option">
+      <input type="checkbox" value="${escapeHtml(id)}" ${selectedProducts.has(id) ? 'checked' : ''}>
+      <span>${escapeHtml(product.title)}</span>
+      <small>${product.count}</small>
+    </label>`).join('')
+    || `<p class="muted small">${found.size ? 'Ничего не нашлось' : 'Товары появятся, когда будут заказы'}</p>`;
+
+  $('#orderProductSummary').textContent = selectedProducts.size
+    ? `Товары: отмечено ${selectedProducts.size}`
+    : 'Все товары';
+  $('#orderProductFilter').classList.toggle('is-active', selectedProducts.size > 0);
+}
+
+/* --- Поиск по всему заказу --- */
+// Весь текст заказа одной строкой: номер, покупатель, адрес, комментарий, товары, статус
+function orderSearchText(order) {
+  const customer = order.customer ?? {};
+  return [
+    order.code, order.number, customer.name, customer.phone, customer.address, customer.comment,
+    ORDER_STATUSES[order.status],
+    ...(order.items ?? []).map(item => `${itemTitle(item)} ${item.size ?? ''}`),
+  ].join(' ').toLowerCase().replace(/ё/g, 'е');
+}
+
+// Одно слово запроса подходит к заказу?
+function wordMatches(word, order, text) {
+  if (/^\d+$/.test(word)) {
+    // Число среди слов («sirius 3 кг»): ищем его отдельным числом, а не внутри других («3» ≠ «33»)
+    return Number(word) === order.number || new RegExp(`(^|\\D)${word}(\\D|$)`).test(text);
+  }
+  return text.includes(word);
+}
+
+// Подходит ли заказ под строку поиска
+function matchesQuery(order, rawQuery) {
+  const query = rawQuery.trim().toLowerCase().replace(/ё/g, 'е');
+  if (!query) return true;
+
+  // «zg-00042», «zg42» — только номер заказа
+  const code = query.match(/^zg-?\s*(\d+)$/);
+  if (code) return Number(code[1]) === order.number;
+
+  // Только цифры (пробелы, скобки, + и дефисы не важны): номер заказа или телефон
+  if (/^[\d\s+()-]+$/.test(query)) {
+    const digits = phoneDigits(query);   // «8 777…» превращается в «7777…», как и телефоны в заказах
+    if (Number(digits) === order.number) return true;
+    return digits.length >= 3 && phoneDigits(order.customer?.phone).includes(digits);
+  }
+
+  // Слова: каждое должно найтись где-то в заказе («айгерим корм»)
+  const text = orderSearchText(order);
+  return query.split(/\s+/).every(word => wordMatches(word, order, text));
+}
+
+/* --- Период --- */
+// Начало дня по дате из поля: '2026-12-04' → 4 декабря 00:00
+const startOfDay = isoDate => new Date(`${isoDate}T00:00`).getTime();
+const DAY = 24 * 60 * 60 * 1000;
+
+function periodBounds() {
+  const period = $('#orderPeriodFilter').value;
+  if (period === 'all') return null;
+  if (period === 'range') {
+    const from = $('#orderDateFrom').value;
+    const to = $('#orderDateTo').value;
+    return {
+      from: from ? startOfDay(from) : -Infinity,
+      to: to ? startOfDay(to) + DAY : Infinity,      // «по 5 декабря» — включая весь этот день
+    };
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = period === 'today' ? 1 : Number(period);
+  return { from: today.getTime() - (days - 1) * DAY, to: Infinity };
 }
 
 // Подходит ли заказ под поиск и фильтры
 function matchesFilters(order) {
-  const query = $('#orderSearch').value.trim().toLowerCase();
   const status = $('#orderStatusFilter').value;
-  const productId = $('#orderProductFilter').value;
-  const period = $('#orderPeriodFilter').value;
-
   if (status && order.status !== status) return false;
-  if (productId && !(order.items ?? []).some(item => item.id === productId)) return false;
 
-  if (period !== 'all') {
-    const since = new Date();
-    since.setHours(0, 0, 0, 0);                                   // начало сегодняшнего дня
-    if (period !== 'today') since.setDate(since.getDate() - Number(period) + 1);
-    if (order.createdAt < since.getTime()) return false;
-  }
+  // Товары: заказ подходит, если в нём есть хотя бы один из отмеченных
+  if (selectedProducts.size && !(order.items ?? []).some(item => selectedProducts.has(item.id))) return false;
 
-  if (query) {
-    // Номер: «42», «00042», «zg-00042» — сравниваем по цифрам
-    const queryDigits = query.replace(/\D/g, '');
-    const byNumber = queryDigits && String(order.number) === String(Number(queryDigits));
-    const byName = order.customer?.name?.toLowerCase().includes(query);
-    const byPhone = queryDigits.length >= 3 && phoneDigits(order.customer?.phone).includes(queryDigits);
-    const byCode = order.code?.toLowerCase().includes(query);
-    if (!byNumber && !byName && !byPhone && !byCode) return false;
-  }
-  return true;
+  const bounds = periodBounds();
+  if (bounds && (order.createdAt < bounds.from || order.createdAt >= bounds.to)) return false;
+
+  return matchesQuery(order, $('#orderSearch').value);
+}
+
+// Кнопка «Сбросить фильтры» видна, только когда что-то выбрано
+function filtersActive() {
+  return Boolean($('#orderSearch').value.trim() || $('#orderStatusFilter').value
+    || selectedProducts.size || $('#orderPeriodFilter').value !== 'all');
 }
 
 function orderCard(order) {
@@ -1082,6 +1159,7 @@ function renderOrders() {
   const fresh = orders.filter(order => order.status === 'new').length;
   $('#newOrdersCount').textContent = fresh;
   $('#newOrdersCount').hidden = fresh === 0;
+  $('#orderFiltersReset').hidden = !filtersActive();
 }
 
 function startOrders() {
@@ -1104,9 +1182,49 @@ function stopOrders() {
 }
 
 // Поиск и фильтры перерисовывают список сразу
-for (const id of ['#orderSearch', '#orderStatusFilter', '#orderProductFilter', '#orderPeriodFilter']) {
+for (const id of ['#orderSearch', '#orderStatusFilter', '#orderDateFrom', '#orderDateTo']) {
   $(id).addEventListener('input', renderOrders);
 }
+
+$('#orderPeriodFilter').addEventListener('input', () => {
+  const isRange = $('#orderPeriodFilter').value === 'range';
+  $('#orderDateRange').hidden = !isRange;
+  if (isRange && !$('#orderDateFrom').value) $('#orderDateFrom').focus();
+  renderOrders();
+});
+
+// Галочки товаров
+$('#orderProductOptions').addEventListener('change', event => {
+  const box = event.target.closest('input[type="checkbox"]');
+  if (!box) return;
+  if (box.checked) selectedProducts.add(box.value); else selectedProducts.delete(box.value);
+  fillProductFilter();
+  renderOrders();
+});
+$('#orderProductQuery').addEventListener('input', fillProductFilter);
+$('#orderProductClear').addEventListener('click', () => {
+  selectedProducts.clear();
+  fillProductFilter();
+  renderOrders();
+});
+// Клик мимо списка товаров закрывает его
+document.addEventListener('click', event => {
+  const dropdown = $('#orderProductFilter');
+  if (dropdown.open && !dropdown.contains(event.target)) dropdown.open = false;
+});
+
+$('#orderFiltersReset').addEventListener('click', () => {
+  $('#orderSearch').value = '';
+  $('#orderStatusFilter').value = '';
+  $('#orderPeriodFilter').value = 'all';
+  $('#orderDateFrom').value = '';
+  $('#orderDateTo').value = '';
+  $('#orderDateRange').hidden = true;
+  selectedProducts.clear();
+  $('#orderProductQuery').value = '';
+  fillProductFilter();
+  renderOrders();
+});
 
 // Запоминаем, какие заказы раскрыты
 $('#orderList').addEventListener('toggle', event => {

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="admin.css?v=20261204-1">
+  <link rel="stylesheet" href="admin.css?v=20261204-2">
 </head>
 <body>
 
@@ -60,15 +60,37 @@
     <!-- ЗАКАЗЫ -->
     <section class="panel" id="tab-orders" hidden>
       <div class="orders-filters">
-        <input class="search" id="orderSearch" type="search" placeholder="Номер, имя или телефон: 42, ZG-00042, Айгерим, 701…" aria-label="Поиск заказа">
+        <input class="search" id="orderSearch" type="search"
+          placeholder="Поиск по заказу: номер, имя, телефон, товар, адрес — например «42», «Айгерим», «корм»"
+          aria-label="Поиск заказа">
         <select class="search" id="orderStatusFilter" aria-label="Статус"></select>
-        <select class="search" id="orderProductFilter" aria-label="Товар в заказе"></select>
+
+        <!-- Выбор нескольких товаров: выпадающий список с галочками -->
+        <details class="multi-select" id="orderProductFilter">
+          <summary class="search" id="orderProductSummary">Все товары</summary>
+          <div class="multi-select-panel">
+            <input class="search" id="orderProductQuery" type="search" placeholder="Найти товар в списке" aria-label="Найти товар в списке">
+            <div class="multi-select-options" id="orderProductOptions"></div>
+            <div class="row-buttons">
+              <button class="btn link small" id="orderProductClear" type="button">Снять все галочки</button>
+            </div>
+          </div>
+        </details>
+
         <select class="search" id="orderPeriodFilter" aria-label="Период">
           <option value="all">За всё время</option>
           <option value="today">Сегодня</option>
           <option value="7">За 7 дней</option>
           <option value="30">За 30 дней</option>
+          <option value="range">Свой период…</option>
         </select>
+      </div>
+      <div class="date-range" id="orderDateRange" hidden>
+        <label>с <input class="search" id="orderDateFrom" type="date"></label>
+        <label>по <input class="search" id="orderDateTo" type="date"></label>
+      </div>
+      <div class="row-buttons">
+        <button class="btn ghost small" id="orderFiltersReset" type="button" hidden>Сбросить фильтры</button>
       </div>
       <p class="muted" id="orderSummary">Загружаем заказы…</p>
       <div class="order-list" id="orderList"></div>
@@ -428,9 +450,9 @@
 
 <script>window.SHOP_NEEDS_AUTH = true;</script>
 <!-- ?v=… — версия файлов: после изменений в js/css поменяйте её во всех ссылках, чтобы браузеры не брали старые файлы из кэша -->
-<script src="data.js?v=20261204-1"></script>
-<script src="firebase-config.js?v=20261204-1"></script>
-<script src="db.js?v=20261204-1"></script>
-<script src="admin.js?v=20261204-1"></script>
+<script src="data.js?v=20261204-2"></script>
+<script src="firebase-config.js?v=20261204-2"></script>
+<script src="db.js?v=20261204-2"></script>
+<script src="admin.js?v=20261204-2"></script>
 </body>
 </html>

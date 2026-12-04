@@ -152,6 +152,36 @@ h2 { font-size: 15px; }
 .orders-filters { display: grid; gap: 8px; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)); }
 @media (max-width: 860px) { .orders-filters { grid-template-columns: 1fr 1fr; } .orders-filters #orderSearch { grid-column: 1 / -1; } }
 select.search { cursor: pointer; }
+
+/* Список товаров с галочками */
+.multi-select { position: relative; min-width: 0; }
+.multi-select > summary {
+  list-style: none; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding-right: 32px; height: 100%;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+.multi-select > summary::-webkit-details-marker { display: none; }
+.multi-select.is-active > summary { border-color: var(--brand); font-weight: 700; }
+.multi-select-panel {
+  position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; width: max(100%, 320px);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2); padding: 10px; display: grid; gap: 8px;
+}
+.multi-select-options { max-height: 280px; overflow-y: auto; display: grid; gap: 2px; }
+.multi-option {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 14px;
+}
+.multi-option:hover { background: var(--soft); }
+.multi-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand); }
+.multi-option small { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Свой период */
+.date-range { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.date-range label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.date-range input { width: auto; }
 .order-list { display: grid; gap: 8px; }
 .order-card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; }
 .order-card.status-new { border-left-color: var(--danger); }
