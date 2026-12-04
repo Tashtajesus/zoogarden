@@ -6,7 +6,7 @@ window.SHOP_DATA = {
     "name": "ZooGarden",
     "city": "Павлодар",
     "heroTitle": "Корм, лакомства и всё для питомцев с доставкой по Павлодару",
-    "whatsapp": "77477194368",
+    "whatsapp": "77071639714",
     "deliveryFee": 1000,
     "freeDeliveryFrom": 15000,
     "minOrder": 3000,
