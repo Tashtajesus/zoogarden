@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Каталог зоомагазина</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- ======================= РАЗМЕТКА ======================= -->
+<div class="preview-banner" id="previewBanner" hidden>Предпросмотр: так сайт будет выглядеть после замены data.js</div>
+<header class="header">
+  <div class="wrap">
+    <div class="logo">
+      <div class="logo-mark" aria-hidden="true" id="logoMark"></div>
+      <div>
+        <div class="logo-name" id="shopName"></div>
+        <div class="logo-city" id="shopCity"></div>
+      </div>
+    </div>
+    <button class="cart-btn" id="openCart" type="button" aria-label="Открыть корзину">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+      <span>Корзина</span>
+      <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+
+<main>
+  <section class="wrap intro">
+        <h1 id="heroTitle"></h1>
+    <ul class="facts" id="facts"></ul>
+  </section>
+
+  <section class="wrap toolbar">
+    <label class="search" for="searchInput">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="Найти товар: корм для котят, мячик…" autocomplete="off">
+    </label>
+    <nav class="breadcrumbs" id="breadcrumbs" aria-label="Вы находитесь здесь"></nav>
+    <div class="chips" id="categoryChips" aria-label="Разделы каталога"></div>
+    <p class="result-line" id="resultLine"></p>
+  </section>
+
+  <section class="wrap">
+    <div class="grid" id="productGrid"><p class="empty">Загружаем товары…</p></div>
+  </section>
+</main>
+
+<div class="overlay" id="overlay" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Корзина">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">Корзина</h2>
+    <button class="icon-btn" id="closeCart" type="button" aria-label="Закрыть">×</button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<script src="data.js"></script>
+<script src="firebase-config.js"></script>
+<script src="db.js"></script>
+<script src="script.js"></script>
+</body>
+</html>

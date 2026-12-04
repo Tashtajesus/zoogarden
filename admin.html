@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Админ-панель магазина</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="topbar-title">
+      <strong>Админ-панель</strong>
+      <span class="mode-badge" id="modeBadge">…</span>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn ghost" id="openSite" href="index.html" target="_blank" rel="noopener">Открыть сайт</a>
+      <button class="btn ghost" id="logoutBtn" type="button" hidden>Выйти</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap main">
+  <p class="status" id="status" role="status">Загружаем…</p>
+
+  <!-- ВХОД (только когда подключена база Firebase) -->
+  <section class="card login" id="loginView" hidden>
+    <h1>Вход для администратора</h1>
+    <form class="form" id="loginForm" novalidate>
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input id="loginEmail" type="email" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="loginPassword">Пароль</label>
+        <input id="loginPassword" type="password" autocomplete="current-password">
+      </div>
+      <p class="error" id="loginError"></p>
+      <button class="btn primary" type="submit">Войти</button>
+    </form>
+  </section>
+
+  <div id="appView" hidden>
+    <nav class="tabs" aria-label="Разделы">
+      <button class="tab" type="button" data-tab="products" aria-selected="true">Товары</button>
+      <button class="tab" type="button" data-tab="categories" aria-selected="false">Категории</button>
+      <button class="tab" type="button" data-tab="look" aria-selected="false">Внешний вид</button>
+      <button class="tab" type="button" data-tab="settings" aria-selected="false">Настройки</button>
+      <button class="tab" type="button" data-tab="data" aria-selected="false">Данные</button>
+    </nav>
+
+    <!-- ТОВАРЫ -->
+    <section class="panel" id="tab-products">
+      <div class="panel-head">
+        <input class="search" id="productSearch" type="search" placeholder="Поиск по названию, бренду, категории" aria-label="Поиск товаров">
+        <button class="btn primary" id="addProduct" type="button">+ Добавить товар</button>
+      </div>
+      <p class="muted" id="productCount"></p>
+      <div class="product-list" id="productList"></div>
+    </section>
+
+    <!-- КАТЕГОРИИ -->
+    <section class="panel" id="tab-categories" hidden>
+      <div class="card form">
+        <div>
+          <h2>Категории и подкатегории</h2>
+          <p class="muted small">Порядок здесь = порядок на сайте. Глубина любая: «Для кошек → Сухой корм → Для стерилизованных».
+            Бренды отдельно создавать не нужно: на сайте они собираются из товаров автоматически.</p>
+        </div>
+        <form class="category-add" id="categoryAddForm" novalidate>
+          <input class="search" id="newCategory" maxlength="40" placeholder="Новая категория верхнего уровня, например «Для птиц»" aria-label="Название новой категории">
+          <button class="btn primary" type="submit">+ Добавить</button>
+        </form>
+        <p class="error" id="categoryError"></p>
+        <div class="category-tree" id="categoryTree"></div>
+      </div>
+    </section>
+
+    <!-- ВНЕШНИЙ ВИД -->
+    <section class="panel" id="tab-look" hidden>
+      <div class="look-grid">
+        <div class="card form" id="lookForm">
+          <h2>Логотип и название</h2>
+          <div class="logo-edit">
+            <div class="logo-preview" id="logoPreview"></div>
+            <div class="stack">
+              <div class="row-buttons">
+                <label class="btn ghost file-btn">Загрузить логотип<input type="file" id="logoFile" accept="image/*"></label>
+                <button class="btn link" id="logoRemove" type="button">Убрать</button>
+              </div>
+              <p class="muted small">PNG или JPG, лучше квадратный. Будет уменьшен до 256 px.</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label for="shopName">Название магазина</label>
+              <input id="shopName" data-setting="name">
+            </div>
+            <div class="field">
+              <label for="shopCity">Город</label>
+              <input id="shopCity" data-setting="city">
+            </div>
+          </div>
+
+          <h2>Цвета</h2>
+          <div class="presets" id="presets"></div>
+          <div class="colors">
+            <label class="color-field"><input type="color" id="headerBg" data-color="headerBg"><span>Фон шапки<code id="headerBgValue"></code></span></label>
+            <label class="color-field"><input type="color" id="headerText" data-color="headerText"><span>Текст в шапке<code id="headerTextValue"></code></span></label>
+            <label class="color-field"><input type="color" id="brandColor" data-color="brand"><span>Кнопки<code id="brandValue"></code></span></label>
+            <label class="color-field"><input type="color" id="accentColor" data-color="accent"><span>Акцент: корзина, «Хит»<code id="accentValue"></code></span></label>
+          </div>
+
+          <h2>Тема страницы</h2>
+          <div class="segmented" role="radiogroup" aria-label="Тема">
+            <label><input type="radio" name="themeMode" value="auto" id="modeAuto"><span>Как в системе</span></label>
+            <label><input type="radio" name="themeMode" value="light" id="modeLight"><span>Светлая</span></label>
+            <label><input type="radio" name="themeMode" value="dark" id="modeDark"><span>Тёмная</span></label>
+          </div>
+        </div>
+
+        <div class="card sticky-preview">
+          <h2>Предпросмотр</h2>
+          <div class="mini" id="miniPreview">
+            <div class="mini-header">
+              <div class="mini-logo" id="miniLogo"></div>
+              <div class="mini-titles">
+                <div class="mini-name" id="miniName"></div>
+                <div class="mini-city" id="miniCity"></div>
+              </div>
+              <span class="mini-cart">Корзина <b>2</b></span>
+            </div>
+            <div class="mini-body">
+              <div class="mini-card">
+                <div class="mini-tile"><span class="mini-badge">Хит</span></div>
+                <div class="mini-title">Сухой корм для кошек</div>
+                <div class="mini-foot"><b>6 900 ₸</b><span class="mini-btn">В корзину</span></div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-tile alt"></div>
+                <div class="mini-title">Мяч с пищалкой</div>
+                <div class="mini-foot"><b>1 500 ₸</b><span class="mini-btn">В корзину</span></div>
+              </div>
+            </div>
+          </div>
+          <p class="muted small">Цвет текста на кнопках подбирается сам, чтобы его было хорошо видно.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- НАСТРОЙКИ -->
+    <section class="panel" id="tab-settings" hidden>
+      <div class="card form narrow" id="settingsForm">
+        <h2>Главная страница</h2>
+        <div class="field">
+          <label for="heroTitle">Заголовок</label>
+          <textarea id="heroTitle" data-setting="heroTitle" rows="2"></textarea>
+        </div>
+
+        <h2>Заказы</h2>
+        <div class="field">
+          <label for="whatsapp">Номер WhatsApp администратора</label>
+          <input id="whatsapp" data-setting="whatsapp" inputmode="numeric" placeholder="77011234567">
+          <p class="muted small" id="whatsappHint"></p>
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="deliveryFee">Доставка, ₸</label>
+            <input id="deliveryFee" data-setting="deliveryFee" data-number type="number" min="0" step="100">
+          </div>
+          <div class="field">
+            <label for="freeDeliveryFrom">Бесплатно от, ₸</label>
+            <input id="freeDeliveryFrom" data-setting="freeDeliveryFrom" data-number type="number" min="0" step="500">
+          </div>
+          <div class="field">
+            <label for="minOrder">Мин. заказ, ₸</label>
+            <input id="minOrder" data-setting="minOrder" data-number type="number" min="0" step="500">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ДАННЫЕ -->
+    <section class="panel" id="tab-data" hidden>
+      <div class="card form narrow">
+        <div id="fileModeHelp">
+          <h2>Как изменения попадают на сайт</h2>
+          <p>База данных пока не подключена. Всё, что вы меняете здесь, сохраняется только в этом браузере.</p>
+          <ol class="steps">
+            <li>Проверьте результат кнопкой «Открыть сайт» вверху.</li>
+            <li>Нажмите «Скачать data.js».</li>
+            <li>Замените этим файлом data.js в папке сайта и загрузите сайт на хостинг.</li>
+          </ol>
+          <p class="muted small">Чтобы изменения появлялись у покупателей сразу, подключите Firebase: инструкция в README.md.</p>
+        </div>
+        <div id="firebaseHelp" hidden>
+          <h2>Резервная копия</h2>
+          <p>Подключена база Firebase: изменения сразу видны покупателям. Время от времени скачивайте копию всех данных.</p>
+        </div>
+
+        <div class="row-buttons">
+          <button class="btn primary" id="exportBtn" type="button">Скачать data.js</button>
+          <label class="btn ghost file-btn">Загрузить из файла<input type="file" id="importFile" accept=".js,.json"></label>
+        </div>
+
+        <div class="confirm-box" id="importConfirm" hidden>
+          <p id="importText"></p>
+          <div class="row-buttons">
+            <button class="btn danger" id="importYes" type="button">Заменить</button>
+            <button class="btn ghost" id="importNo" type="button">Отмена</button>
+          </div>
+        </div>
+
+        <div class="stack">
+          <h2>Товары в Excel</h2>
+          <p class="muted small">Скачайте таблицу, поправьте цены и скидки или допишите новые строки и загрузите обратно.
+            Строки с ID обновят существующие товары, строки без ID станут новыми товарами. Товары, которых нет в файле, не удаляются.
+            Категорию пишите путём через «›», «&gt;» или «/»: <code>Для кошек › Сухой корм › Для стерилизованных</code>. Новые категории создадутся сами.
+            Фото в Excel не попадают и при загрузке остаются прежними.</p>
+          <div class="row-buttons">
+            <button class="btn ghost" id="excelExportBtn" type="button">Скачать товары в Excel</button>
+            <label class="btn ghost file-btn">Загрузить из Excel<input type="file" id="excelImportFile" accept=".xlsx,.xls,.csv"></label>
+          </div>
+          <div class="confirm-box" id="excelConfirm" hidden>
+            <p id="excelText"></p>
+            <div class="row-buttons">
+              <button class="btn primary" id="excelYes" type="button">Загрузить</button>
+              <button class="btn ghost" id="excelNo" type="button">Отмена</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="resetBlock">
+          <h2>Черновик</h2>
+          <p class="muted">Удалить все изменения из этого браузера и вернуться к data.js.</p>
+          <div class="row-buttons" id="resetIdle">
+            <button class="btn ghost danger-text" id="resetBtn" type="button">Сбросить черновик</button>
+          </div>
+          <div class="row-buttons" id="resetArmed" hidden>
+            <span>Все несохранённые в data.js изменения пропадут.</span>
+            <button class="btn danger" id="resetYes" type="button">Сбросить</button>
+            <button class="btn ghost" id="resetNo" type="button">Отмена</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- ОКНО РЕДАКТИРОВАНИЯ ТОВАРА -->
+<dialog class="dialog" id="productDialog" aria-labelledby="dialogTitle">
+  <form class="dialog-form" id="productForm" novalidate>
+    <div class="dialog-head">
+      <h2 id="dialogTitle">Новый товар</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Закрыть">×</button>
+    </div>
+    <div class="dialog-body form">
+      <div class="photo-edit">
+        <div class="photo-preview" id="photoPreview"></div>
+        <div class="stack">
+          <div class="row-buttons">
+            <label class="btn ghost file-btn">Выбрать фото<input type="file" id="photoFile" accept="image/*"></label>
+            <button class="btn link" id="photoRemove" type="button">Убрать фото</button>
+          </div>
+          <p class="muted small">Фото уменьшится до 800 px, чтобы сайт открывался быстро.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="pName">Название *</label>
+        <input id="pName" placeholder="Сухой корм для кошек, курица">
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="pBrand">Бренд</label>
+          <input id="pBrand" placeholder="Sirius">
+        </div>
+        <div class="field">
+          <label for="pSize">Фасовка</label>
+          <input id="pSize" placeholder="1,5 кг">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="pCategory">Категория</label>
+          <select id="pCategory"></select>
+        </div>
+        <div class="field">
+          <label for="pPrice">Цена, ₸ *</label>
+          <input id="pPrice" type="number" min="1" step="10" inputmode="numeric">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="pDiscount">Скидка, %</label>
+          <input id="pDiscount" type="number" min="0" max="90" step="1" inputmode="numeric" placeholder="0 — без скидки">
+        </div>
+        <div class="field">
+          <label for="pDiscountUntil">Скидка действует до</label>
+          <input id="pDiscountUntil" type="date">
+        </div>
+      </div>
+      <p class="muted small" id="discountHint"></p>
+      <div class="field">
+        <label for="pDescription">Описание</label>
+        <textarea id="pDescription" rows="3" placeholder="Для кого, состав, особенности"></textarea>
+      </div>
+      <label class="check"><input type="checkbox" id="pHit"> Показывать метку «Хит»</label>
+      <p class="error" id="productError"></p>
+    </div>
+    <div class="dialog-foot">
+      <button class="btn ghost" type="button" data-close>Отмена</button>
+      <button class="btn primary" type="submit">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<script>window.SHOP_NEEDS_AUTH = true;</script>
+<script src="data.js"></script>
+<script src="firebase-config.js"></script>
+<script src="db.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

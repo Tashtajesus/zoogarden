@@ -1,0 +1,26 @@
+// Правила доступа к базе Cloud Firestore.
+// Скопируйте этот текст в Firebase Console → Firestore Database → Rules → Publish.
+// Замените admin@example.com на email, под которым вы входите в админку.
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'admin@zoogarden.kz';
+    }
+
+    // Товары: читать могут все покупатели, менять только администратор
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Настройки и оформление магазина
+    match /shop/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}
