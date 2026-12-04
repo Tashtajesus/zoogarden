@@ -38,9 +38,21 @@
     DEFAULT_ORDER_TEMPLATE.replace('Новый заказ № {номер} с сайта', 'Новый заказ с сайта'),
   ];
 
+  /* ---------- Номера и статусы заказов ---------- */
+  const ORDER_PREFIX = 'ZG';
+  // 42 → 'ZG-00042'
+  const orderCode = number => `${ORDER_PREFIX}-${String(number).padStart(5, '0')}`;
+
+  const ORDER_STATUSES = {
+    new: 'Новый',
+    accepted: 'Принят',
+    done: 'Выполнен',
+    cancelled: 'Отменён',
+  };
+
   // Какие подстановки бывают — для подсказки в админке
   const ORDER_PLACEHOLDERS = {
-    'номер': 'номер заказа: день, месяц и 5 символов, например 0412-K7RMX',
+    'номер': 'номер заказа по порядку, например ZG-00042',
     'магазин': 'название магазина',
     'товары': 'список товаров с количеством и ценой',
     'сумма': 'сумма за товары',
@@ -223,6 +235,22 @@
   // Может выбросить ошибку QuotaExceededError, если в браузере не хватит места
   const writeDraft = data => localStorage.setItem(DRAFT_KEY, JSON.stringify(data));
 
+  // Заказы в режиме «файл» живут только в этом браузере — для проверки без базы
+  const ORDERS_KEY = 'zoo-orders';
+  const orderListeners = new Set();
+  function readLocalOrders() {
+    try { return JSON.parse(localStorage.getItem(ORDERS_KEY)) ?? []; } catch (error) { return []; }
+  }
+  function writeLocalOrders(list) {
+    localStorage.setItem(ORDERS_KEY, JSON.stringify(list));
+    const sorted = [...list].sort((a, b) => b.number - a.number);
+    orderListeners.forEach(callback => callback(sorted));
+  }
+  // Заказ, оформленный в соседней вкладке, тоже появится в админке
+  window.addEventListener('storage', event => {
+    if (event.key === ORDERS_KEY) writeLocalOrders(readLocalOrders());
+  });
+
   const fileMode = {
     mode: 'file',
     async load({ draft = false } = {}) {
@@ -246,6 +274,24 @@
     onAuth(callback) { callback({ email: null }); },
     async login() {},
     async logout() {},
+
+    // Заказы
+    async createOrder(order, textFor) {
+      const list = readLocalOrders();
+      const number = Math.max(0, ...list.map(item => item.number)) + 1;
+      const code = orderCode(number);
+      const text = textFor(code);
+      writeLocalOrders([...list, { ...order, number, code, text, status: 'new', createdAt: Date.now() }]);
+      return { number, code, text };
+    },
+    watchOrders(callback) {
+      orderListeners.add(callback);
+      callback(readLocalOrders().sort((a, b) => b.number - a.number));
+      return () => orderListeners.delete(callback);
+    },
+    async updateOrder(number, changes) {
+      writeLocalOrders(readLocalOrders().map(item => (item.number === number ? { ...item, ...changes } : item)));
+    },
   };
 
   /* ---------- Режим «Firebase» ---------- */
@@ -256,6 +302,8 @@
 
     const configDoc = firestore.collection('shop').doc('config');   // настройки, оформление, категории
     const productsCol = firestore.collection('products');            // по документу на товар
+    const ordersCol = firestore.collection('orders');                // заказы: документ «42» = заказ ZG-00042
+    const counterDoc = firestore.collection('counters').doc('orders');   // { last: 42 } — последний выданный номер
 
     // id хранится как имя документа, поэтому в сам документ его не пишем
     const withoutId = ({ id, ...rest }) => rest;
@@ -296,6 +344,34 @@
       onAuth: callback => auth.onAuthStateChanged(callback),
       login: (email, password) => auth.signInWithEmailAndPassword(email, password),
       logout: () => auth.signOut(),
+
+      // Новый заказ. Транзакция: прочитать счётчик → +1 → записать счётчик и заказ одновременно.
+      // Если двое оформляют в одну секунду, база повторит транзакцию у одного из них — номера не совпадут.
+      // Правила firestore.rules проверяют, что номер именно следующий и заказ создаётся вместе со счётчиком.
+      createOrder(order, textFor) {
+        return firestore.runTransaction(async transaction => {
+          const snap = await transaction.get(counterDoc);
+          const number = (snap.exists ? snap.data().last : 0) + 1;
+          const code = orderCode(number);
+          const text = textFor(code);
+          transaction.set(counterDoc, { last: number });
+          transaction.set(ordersCol.doc(String(number)), {
+            ...order, number, code, text, status: 'new',
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),   // время сервера, а не телефона покупателя
+          });
+          return { number, code, text };
+        });
+      },
+      // Последние 500 заказов; новые приходят сами, без перезагрузки страницы
+      watchOrders(callback, onError) {
+        return ordersCol.orderBy('number', 'desc').limit(500).onSnapshot(snap => {
+          callback(snap.docs.map(doc => {
+            const item = doc.data({ serverTimestamps: 'estimate' });
+            return { ...item, createdAt: item.createdAt?.toMillis?.() ?? Date.now() };
+          }));
+        }, onError);
+      },
+      updateOrder: (number, changes) => ordersCol.doc(String(number)).update(changes),
     };
   }
 
@@ -338,5 +414,7 @@
     DEFAULT_ORDER_TEMPLATE,
     ORDER_PLACEHOLDERS,
     renderOrderTemplate,
+    orderCode,
+    ORDER_STATUSES,
   };
 })();

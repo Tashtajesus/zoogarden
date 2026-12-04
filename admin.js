@@ -671,7 +671,7 @@ function renderWhatsappHint() {
 // Предпросмотр шаблона на выдуманном заказе
 function renderTemplatePreview() {
   const sample = {
-    'номер': '0412-K7RMX',
+    'номер': 'ZG-00042',
     'магазин': data.settings.name,
     'товары': [
       `1. Sirius Сухой корм для кошек, 1,5 кг — 2 шт × ${formatPrice(6900)} = ${formatPrice(13800)}`,
@@ -949,7 +949,189 @@ $('#excelYes').addEventListener('click', async () => {
   });
 });
 
-/* ---------- 12. Данные: скачать, загрузить, сбросить ---------- */
+/* ---------- 12. Заказы ----------
+   Список приходит из базы сам (watchOrders) и обновляется, когда покупатель оформляет новый заказ */
+const { ORDER_STATUSES } = ShopDB;
+let orders = [];                  // последние заказы, новые сверху
+let stopWatchingOrders = null;    // функция, которая отключает слежение за заказами
+const openOrders = new Set();     // какие карточки заказов раскрыты — чтобы не схлопывались при обновлении
+
+const formatDateTime = ms => new Date(ms).toLocaleString('ru-RU', {
+  day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+});
+
+// '+7 701 123-45-67' → '77011234567' (8 в начале казахстанского номера → 7)
+function phoneDigits(phone) {
+  let digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('8')) digits = `7${digits.slice(1)}`;
+  return digits;
+}
+
+$('#orderStatusFilter').innerHTML = `<option value="">Все статусы</option>${
+  Object.entries(ORDER_STATUSES).map(([value, label]) => `<option value="${value}">${label}</option>`).join('')}`;
+
+// Список товаров для фильтра — из тех, что встречаются в заказах
+function fillProductFilter() {
+  const select = $('#orderProductFilter');
+  const current = select.value;
+  const names = new Map();
+  for (const order of orders) {
+    for (const item of order.items ?? []) names.set(item.id, [item.brand, item.name].filter(Boolean).join(' '));
+  }
+  const options = [...names].sort((a, b) => a[1].localeCompare(b[1], 'ru'));
+  select.innerHTML = `<option value="">Все товары</option>${
+    options.map(([id, name]) => `<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`).join('')}`;
+  select.value = names.has(current) ? current : '';
+}
+
+// Подходит ли заказ под поиск и фильтры
+function matchesFilters(order) {
+  const query = $('#orderSearch').value.trim().toLowerCase();
+  const status = $('#orderStatusFilter').value;
+  const productId = $('#orderProductFilter').value;
+  const period = $('#orderPeriodFilter').value;
+
+  if (status && order.status !== status) return false;
+  if (productId && !(order.items ?? []).some(item => item.id === productId)) return false;
+
+  if (period !== 'all') {
+    const since = new Date();
+    since.setHours(0, 0, 0, 0);                                   // начало сегодняшнего дня
+    if (period !== 'today') since.setDate(since.getDate() - Number(period) + 1);
+    if (order.createdAt < since.getTime()) return false;
+  }
+
+  if (query) {
+    // Номер: «42», «00042», «zg-00042» — сравниваем по цифрам
+    const queryDigits = query.replace(/\D/g, '');
+    const byNumber = queryDigits && String(order.number) === String(Number(queryDigits));
+    const byName = order.customer?.name?.toLowerCase().includes(query);
+    const byPhone = queryDigits.length >= 3 && phoneDigits(order.customer?.phone).includes(queryDigits);
+    const byCode = order.code?.toLowerCase().includes(query);
+    if (!byNumber && !byName && !byPhone && !byCode) return false;
+  }
+  return true;
+}
+
+function orderCard(order) {
+  const customer = order.customer ?? {};
+  const digits = phoneDigits(customer.phone);
+  const statusOptions = Object.entries(ORDER_STATUSES).map(([value, label]) =>
+    `<option value="${value}" ${value === order.status ? 'selected' : ''}>${label}</option>`).join('');
+  const items = (order.items ?? []).map(item => `
+    <tr>
+      <td>${escapeHtml([item.brand, item.name].filter(Boolean).join(' '))}${item.size ? `<small>${escapeHtml(item.size)}</small>` : ''}</td>
+      <td class="num">${item.qty} × ${formatPrice(item.price)}${item.discount ? `<small>скидка ${item.discount}%</small>` : ''}</td>
+      <td class="num">${formatPrice(item.qty * item.price)}</td>
+    </tr>`).join('');
+
+  // Исправленные заказы: покупатель вернулся и поменял данные — связываем старый и новый
+  const replacedBy = orders.find(other => other.replaces === order.number);
+  const links = [
+    order.replaces ? `Исправленная версия заказа ${escapeHtml(ShopDB.orderCode(order.replaces))}` : '',
+    replacedBy ? `Покупатель исправил данные — актуальный заказ ${escapeHtml(replacedBy.code)}` : '',
+  ].filter(Boolean).map(text => `<p class="order-note">${text}</p>`).join('');
+
+  return `
+    <details class="order-card status-${escapeHtml(order.status)}${replacedBy ? ' is-replaced' : ''}" data-number="${order.number}" ${openOrders.has(order.number) ? 'open' : ''}>
+      <summary>
+        <span class="order-code">${escapeHtml(order.code)}</span>
+        <span class="order-date">${formatDateTime(order.createdAt)}</span>
+        <span class="order-name">${escapeHtml(customer.name)}</span>
+        <span class="order-total">${formatPrice(order.total)}</span>
+        <span class="status-pill">${escapeHtml(ORDER_STATUSES[order.status] ?? order.status)}</span>
+      </summary>
+      <div class="order-body">
+        ${links}
+        <div class="order-info">
+          <p><b>Телефон:</b> ${digits ? `<a href="tel:+${digits}">${escapeHtml(customer.phone)}</a> · <a href="https://wa.me/${digits}" target="_blank" rel="noopener">написать в WhatsApp</a>` : escapeHtml(customer.phone)}</p>
+          <p><b>Получение:</b> ${customer.method === 'pickup' ? 'самовывоз' : `доставка — ${escapeHtml(customer.address)}`}</p>
+          ${customer.comment ? `<p><b>Комментарий:</b> ${escapeHtml(customer.comment)}</p>` : ''}
+        </div>
+        <table class="order-items">
+          <tbody>${items}</tbody>
+          <tfoot>
+            <tr><td colspan="2">Товары</td><td class="num">${formatPrice(order.subtotal)}</td></tr>
+            <tr><td colspan="2">Доставка</td><td class="num">${order.delivery ? formatPrice(order.delivery) : 'бесплатно'}</td></tr>
+            <tr class="grand"><td colspan="2">Итого</td><td class="num">${formatPrice(order.total)}</td></tr>
+          </tfoot>
+        </table>
+        <div class="order-actions">
+          <label>Статус
+            <select class="search" data-order-status="${order.number}">${statusOptions}</select>
+          </label>
+        </div>
+        <details class="order-text">
+          <summary>Текст сообщения, которое ушло в WhatsApp</summary>
+          <pre>${escapeHtml(order.text)}</pre>
+        </details>
+      </div>
+    </details>`;
+}
+
+function renderOrders() {
+  const visible = orders.filter(matchesFilters);
+  const sum = visible.filter(order => order.status !== 'cancelled').reduce((total, order) => total + (order.total ?? 0), 0);
+
+  $('#orderSummary').textContent = orders.length
+    ? `Найдено заказов: ${visible.length} из ${orders.length} · на сумму ${formatPrice(sum)} (без отменённых)`
+    : 'Заказов пока нет. Они появятся здесь, когда покупатели начнут оформлять заказы на сайте.';
+  $('#orderList').innerHTML = visible.map(orderCard).join('')
+    || (orders.length ? '<p class="empty">Под эти условия заказов нет.</p>' : '');
+
+  const fresh = orders.filter(order => order.status === 'new').length;
+  $('#newOrdersCount').textContent = fresh;
+  $('#newOrdersCount').hidden = fresh === 0;
+}
+
+function startOrders() {
+  stopOrders();
+  stopWatchingOrders = db.watchOrders(list => {
+    orders = list;
+    fillProductFilter();
+    renderOrders();
+  }, error => {
+    console.error(error);
+    $('#orderSummary').textContent = error?.code === 'permission-denied'
+      ? 'Нет доступа к заказам. Опубликуйте новые правила из файла firestore.rules в Firebase → Firestore → Rules.'
+      : `Не удалось загрузить заказы: ${error?.message ?? error}`;
+  });
+}
+
+function stopOrders() {
+  stopWatchingOrders?.();
+  stopWatchingOrders = null;
+}
+
+// Поиск и фильтры перерисовывают список сразу
+for (const id of ['#orderSearch', '#orderStatusFilter', '#orderProductFilter', '#orderPeriodFilter']) {
+  $(id).addEventListener('input', renderOrders);
+}
+
+// Запоминаем, какие заказы раскрыты
+$('#orderList').addEventListener('toggle', event => {
+  const card = event.target.closest?.('.order-card');
+  if (!card || event.target !== card) return;
+  const number = Number(card.dataset.number);
+  if (card.open) openOrders.add(number); else openOrders.delete(number);
+}, true);   // toggle не всплывает, поэтому ловим на этапе погружения
+
+// Смена статуса
+$('#orderList').addEventListener('change', async event => {
+  const select = event.target.closest('[data-order-status]');
+  if (!select) return;
+  const number = Number(select.dataset.orderStatus);
+  setStatus('Сохраняем статус…');
+  try {
+    await db.updateOrder(number, { status: select.value });
+    setStatus(`Статус заказа ${ShopDB.orderCode(number)}: ${ORDER_STATUSES[select.value]}.`, 'ok');
+  } catch (error) {
+    console.error(error);
+    setStatus(explainError(error), 'error');
+  }
+});
+
+/* ---------- 13. Данные: скачать, загрузить, сбросить ---------- */
 $('#exportBtn').addEventListener('click', () => {
   const date = new Date().toLocaleString('ru-RU');
   const text = `// Данные магазина. Скачано из админ-панели ${date}\nwindow.SHOP_DATA = ${JSON.stringify(data, null, 2)};\n`;
@@ -1006,7 +1188,7 @@ $('#resetYes').addEventListener('click', async () => {
   setStatus('Черновик сброшен, открыты данные из data.js.', 'ok');
 });
 
-/* ---------- 13. Вход (только Firebase) ---------- */
+/* ---------- 14. Вход (только Firebase) ---------- */
 $('#loginForm').addEventListener('submit', async event => {
   event.preventDefault();
   $('#loginError').textContent = '';
@@ -1019,7 +1201,7 @@ $('#loginForm').addEventListener('submit', async event => {
 
 $('#logoutBtn').addEventListener('click', () => db.logout());
 
-/* ---------- 14. Запуск ---------- */
+/* ---------- 15. Запуск ---------- */
 function fillAll() {
   closeCategoryForms();
   renderProducts();
@@ -1049,6 +1231,7 @@ async function start() {
 
   db.onAuth(async user => {
     if (!user) {
+      stopOrders();
       $('#loginView').hidden = false;
       $('#appView').hidden = true;
       $('#logoutBtn').hidden = true;
@@ -1071,6 +1254,7 @@ async function start() {
     fillAll();
     showTab(savedTab);
     $('#appView').hidden = false;
+    startOrders();
 
     // В базе данные старого формата (категория была просто словом у товара) — один раз пересохраняем в новом
     if (!isFile && data.needsMigration) {

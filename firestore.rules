@@ -1,6 +1,6 @@
 // Правила доступа к базе Cloud Firestore.
 // Скопируйте этот текст в Firebase Console → Firestore Database → Rules → Publish.
-// Замените admin@example.com на email, под которым вы входите в админку.
+// Email в isAdmin() — тот, под которым вы входите в админку.
 
 rules_version = '2';
 service cloud.firestore {
@@ -9,6 +9,11 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null
         && request.auth.token.email == 'admin@zoogarden.kz';
+    }
+
+    // Счётчик заказов в том виде, каким он станет после записи
+    function counterAfter() {
+      return getAfter(/databases/$(database)/documents/counters/orders).data.last;
     }
 
     // Товары: читать могут все покупатели, менять только администратор
@@ -21,6 +26,54 @@ service cloud.firestore {
     match /shop/{docId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Счётчик заказов: { last: 42 }.
+    // Покупатель может только увеличить его ровно на 1 и только вместе с созданием заказа с этим номером.
+    match /counters/orders {
+      allow read: if true;
+      allow create: if isAdmin() || (
+        request.resource.data.keys().hasOnly(['last'])
+        && request.resource.data.last == 1
+        && existsAfter(/databases/$(database)/documents/orders/1));
+      allow update: if isAdmin() || (
+        request.resource.data.keys().hasOnly(['last'])
+        && request.resource.data.last == resource.data.last + 1
+        && existsAfter(/databases/$(database)/documents/orders/$(string(request.resource.data.last))));
+    }
+
+    // Заказы: покупатель может только создать новый заказ со следующим номером.
+    // Читать, менять статус и удалять — только администратор (там имена и телефоны покупателей).
+    match /orders/{orderId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isValidNewOrder(orderId, request.resource.data);
+    }
+
+    function isValidNewOrder(orderId, order) {
+      return orderId == string(counterAfter())
+        && order.number == counterAfter()
+        && order.status == 'new'
+        && order.createdAt == request.time
+        && order.keys().hasAll(['number', 'code', 'createdAt', 'status', 'customer', 'items',
+                                'subtotal', 'delivery', 'total', 'text'])
+        && order.keys().hasOnly(['number', 'code', 'createdAt', 'status', 'customer', 'items',
+                                 'subtotal', 'delivery', 'total', 'text', 'replaces'])
+        && order.code is string && order.code.size() <= 20
+        && order.text is string && order.text.size() <= 6000
+        && order.items is list && order.items.size() > 0 && order.items.size() <= 100
+        && order.subtotal is number && order.delivery is number && order.total is number
+        && isValidCustomer(order.customer)
+        && (!('replaces' in order) || order.replaces is int);
+    }
+
+    function isValidCustomer(customer) {
+      return customer is map
+        && customer.keys().hasOnly(['name', 'phone', 'method', 'address', 'comment'])
+        && customer.name is string && customer.name.size() <= 100
+        && customer.phone is string && customer.phone.size() <= 40
+        && customer.address is string && customer.address.size() <= 300
+        && customer.comment is string && customer.comment.size() <= 1000
+        && customer.method in ['delivery', 'pickup'];
     }
   }
 }

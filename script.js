@@ -44,7 +44,9 @@ let step = 'cart';         // какой экран корзины открыт:
 let lastOrderLink = '';    // готовая ссылка на WhatsApp
 let lastOrderText = '';    // текст заказа для предпросмотра
 let lastClient = null;     // данные клиента из формы
-let orderNumber = null;    // номер текущего заказа, например '0412-K7RM'
+let orderCode = null;          // номер текущего заказа для покупателя, например 'ZG-00042'
+let savedOrderNumber = null;   // тот же номер числом (42), если заказ сохранился в базе
+let shopDb = ShopDB.file;      // слой данных: файл или Firebase (выбирается при запуске)
 
 /* =========================================================
    3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
@@ -449,6 +451,13 @@ function renderCheckoutStep() {
         <label for="clientComment">Комментарий</label>
         <textarea id="clientComment" name="comment" placeholder="Удобное время, подъезд, домофон…"></textarea>
       </div>
+      <div class="field">
+        <label class="consent">
+          <input type="checkbox" id="clientConsent" name="consent">
+          <span>Согласен(на) на обработку моего имени, телефона и адреса магазином для оформления и доставки заказа</span>
+        </label>
+        <span class="error" id="consentError"></span>
+      </div>
     </form>`;
 
   // Если клиент вернулся с шага 3, подставляем то, что он уже ввёл
@@ -457,6 +466,7 @@ function renderCheckoutStep() {
     $('#clientPhone').value = lastClient.phone;
     $('#clientAddress').value = lastClient.address;
     $('#clientComment').value = lastClient.comment;
+    $('#clientConsent').checked = lastClient.consent;
     $(lastClient.method === 'pickup' ? '#methodPickup' : '#methodDelivery').checked = true;
   }
 
@@ -487,7 +497,7 @@ function renderDoneStep() {
   $('#drawerBody').innerHTML = `
     <div class="done">
       <h3>Проверьте заказ</h3>
-      <p class="order-number">Номер заказа: <b>${escapeHtml(orderNumber)}</b></p>
+      <p class="order-number">Номер заказа: <b>${escapeHtml(orderCode)}</b></p>
       <p class="hint">Кнопка откроет WhatsApp в чате с магазином. Сообщение уже будет набрано, останется нажать «Отправить».</p>
       <pre class="preview">${escapeHtml(lastOrderText)}</pre>
       <p class="hint">Если WhatsApp не открылся, напишите нам на номер <span class="phone-copy">+${escapeHtml(SHOP.whatsapp)}</span></p>
@@ -507,10 +517,9 @@ function renderAll() {
 /* =========================================================
    6. ЗАКАЗ — собираем текст и ссылку на WhatsApp
    ========================================================= */
-// Номер заказа: день и месяц + 5 случайных символов, например '0412-K7RMX'.
-// Без похожих символов (0/O, 1/I/L), чтобы номер было легко продиктовать.
-// 5 символов — около 28 млн вариантов на каждый день, совпадение практически невозможно.
-// Сквозной нумерации (1, 2, 3…) нет: для неё нужен сервер, который считает заказы.
+// Основной номер заказа — по порядку из базы (ZG-00042), его выдаёт db.createOrder().
+// Этот запасной номер нужен, только если база не ответила: день и месяц + 5 случайных символов,
+// например '0412-K7RMX'. Без похожих символов (0/O, 1/I/L), чтобы номер было легко продиктовать.
 function makeOrderNumber() {
   const now = new Date();
   const pad = number => String(number).padStart(2, '0');
@@ -520,21 +529,36 @@ function makeOrderNumber() {
   return `${pad(now.getDate())}${pad(now.getMonth() + 1)}-${random}`;
 }
 
+// Состав заказа для сохранения в базе: цены на момент заказа
+function orderItems() {
+  return [...cart].map(([id, qty]) => {
+    const product = getProduct(id);
+    return {
+      id: product.id,
+      brand: product.brand,
+      name: product.name,
+      size: product.size,
+      qty,
+      price: finalPrice(product),                          // цена за штуку с учётом скидки
+      basePrice: product.price,                            // цена без скидки
+      discount: hasDiscount(product) ? product.discount : 0,
+    };
+  });
+}
+
 // Текст заказа собирается по шаблону из админки («Настройки» → «Сообщение о заказе»)
-function buildOrderText(client) {
+function buildOrderText(client, code) {
   const subtotal = getSubtotal();
   const delivery = getDeliveryCost(subtotal, client.method);
   const isPickup = client.method === 'pickup';
 
-  const items = [...cart].map(([id, qty], index) => {
-    const product = getProduct(id);
-    const price = finalPrice(product);
-    const note = hasDiscount(product) ? ` (скидка ${product.discount}%)` : '';
-    return `${index + 1}. ${product.brand} ${product.name}, ${product.size} — ${qty} шт × ${formatPrice(price)}${note} = ${formatPrice(price * qty)}`;
+  const items = orderItems().map((item, index) => {
+    const note = item.discount ? ` (скидка ${item.discount}%)` : '';
+    return `${index + 1}. ${item.brand} ${item.name}, ${item.size} — ${item.qty} шт × ${formatPrice(item.price)}${note} = ${formatPrice(item.price * item.qty)}`;
   });
 
   return ShopDB.renderOrderTemplate(SHOP.orderTemplate, {
-    'номер': orderNumber,
+    'номер': code,
     'магазин': SHOP.name,
     'товары': items.join('\n'),
     'сумма': formatPrice(subtotal),
@@ -548,7 +572,7 @@ function buildOrderText(client) {
   });
 }
 
-function handleOrderSubmit(event) {
+async function handleOrderSubmit(event) {
   event.preventDefault();   // форма никуда не отправляется, всё делает JS
 
   const client = {
@@ -557,6 +581,7 @@ function handleOrderSubmit(event) {
     method: $('input[name="method"]:checked').value,
     address: $('#clientAddress').value.trim(),
     comment: $('#clientComment').value.trim(),
+    consent: $('#clientConsent').checked,
   };
   lastClient = client;
 
@@ -564,16 +589,50 @@ function handleOrderSubmit(event) {
     name: client.name.length < 2 ? 'Введите имя' : '',
     phone: client.phone.replace(/\D/g, '').length < 10 ? 'Введите номер телефона полностью' : '',
     address: client.method === 'delivery' && client.address.length < 5 ? 'Укажите адрес доставки' : '',
+    consent: client.consent ? '' : 'Без согласия мы не сможем принять заказ',
   };
   $('#nameError').textContent = errors.name;
   $('#phoneError').textContent = errors.phone;
   $('#addressError').textContent = errors.address;
+  $('#consentError').textContent = errors.consent;
 
-  if (errors.name || errors.phone || errors.address) return;
+  if (Object.values(errors).some(Boolean)) return;
 
-  // Номер создаётся один раз на заказ: если покупатель вернётся и поправит данные, номер останется тем же
-  orderNumber ??= makeOrderNumber();
-  lastOrderText = buildOrderText(client);
+  // Пока база записывает заказ, кнопку нельзя нажать второй раз — иначе получится два заказа
+  const submitButton = document.querySelector('button[form="orderForm"]');
+  submitButton.disabled = true;
+  submitButton.textContent = 'Оформляем…';
+
+  const subtotal = getSubtotal();
+  const delivery = getDeliveryCost(subtotal, client.method);
+  const order = {
+    customer: {
+      name: client.name,
+      phone: client.phone,
+      method: client.method,
+      address: client.method === 'pickup' ? '' : client.address,
+      comment: client.comment,
+    },
+    items: orderItems(),
+    subtotal,
+    delivery,
+    total: subtotal + delivery,
+  };
+  // Покупатель вернулся и поправил данные — новый заказ помечаем как замену прежнего
+  if (savedOrderNumber) order.replaces = savedOrderNumber;
+
+  try {
+    const saved = await shopDb.createOrder(order, code => buildOrderText(client, code));
+    savedOrderNumber = saved.number;
+    orderCode = saved.code;
+    lastOrderText = saved.text;
+  } catch (error) {
+    // База не ответила — заказ не теряем: запасной номер, сообщение уйдёт в WhatsApp как обычно
+    console.error('Заказ не сохранился в базе', error);
+    orderCode = makeOrderNumber();
+    lastOrderText = buildOrderText(client, orderCode);
+  }
+
   // encodeURIComponent превращает пробелы, переносы строк и кириллицу в безопасный для ссылки вид
   lastOrderLink = `https://wa.me/${SHOP.whatsapp}?text=${encodeURIComponent(lastOrderText)}`;
 
@@ -617,7 +676,7 @@ function handleAction(event) {
   if (action === 'checkout') { step = 'checkout'; renderDrawer(); }
   if (action === 'back') { step = 'cart'; renderDrawer(); }
   if (action === 'back-to-form') { step = 'checkout'; renderDrawer(); }
-  if (action === 'new-order') { cart.clear(); saveCart(); lastClient = null; orderNumber = null; step = 'cart'; renderAll(); closeDrawer(); }
+  if (action === 'new-order') { cart.clear(); saveCart(); lastClient = null; orderCode = null; savedOrderNumber = null; step = 'cart'; renderAll(); closeDrawer(); }
 }
 
 $('#productGrid').addEventListener('click', handleAction);
@@ -674,6 +733,7 @@ async function start() {
   categories = data.categories;
   products = data.products;
 
+  shopDb = db;   // через него же сохраняются заказы
   $('#previewBanner').hidden = !(isPreview && db.mode === 'file' && db.hasDraft());
 
   applyTheme(THEME);

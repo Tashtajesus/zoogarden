@@ -144,6 +144,58 @@ h2 { font-size: 15px; }
   display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   background: var(--soft); border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 2px;
 }
+/* Заказы */
+.tab-count {
+  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 4px;
+  border-radius: 999px; background: var(--danger); color: #fff; font-size: 12px; font-weight: 700;
+}
+.orders-filters { display: grid; gap: 8px; grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(140px, 1fr)); }
+@media (max-width: 860px) { .orders-filters { grid-template-columns: 1fr 1fr; } .orders-filters #orderSearch { grid-column: 1 / -1; } }
+select.search { cursor: pointer; }
+.order-list { display: grid; gap: 8px; }
+.order-card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: 12px; }
+.order-card.status-new { border-left-color: var(--danger); }
+.order-card.status-accepted { border-left-color: #d9a21b; }
+.order-card.status-done { border-left-color: var(--ok); }
+.order-card.status-cancelled, .order-card.is-replaced { opacity: 0.6; }
+.order-card > summary {
+  display: grid; grid-template-columns: auto 140px minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 10px 14px; cursor: pointer; list-style: none;
+}
+.order-card > summary::-webkit-details-marker { display: none; }
+.order-card[open] > summary { border-bottom: 1px solid var(--line); }
+.order-code { font-family: var(--font-display); font-weight: 700; font-size: 14px; letter-spacing: 0.03em; white-space: nowrap; }
+.order-date { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.order-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.order-total { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.status-pill { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 10px; background: var(--soft); white-space: nowrap; }
+.status-new .status-pill { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
+.status-accepted .status-pill { background: color-mix(in srgb, #d9a21b 20%, transparent); }
+.status-done .status-pill { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+@media (max-width: 640px) {
+  .order-card > summary { grid-template-columns: auto 1fr auto; gap: 4px 10px; }
+  .order-date { grid-column: 2 / -1; grid-row: 1; justify-self: end; }
+  .order-name { grid-column: 1 / 3; }
+}
+.order-body { padding: 12px 14px 14px; display: grid; gap: 12px; }
+.order-info p, .order-note { margin: 0; }
+.order-info { display: grid; gap: 4px; font-size: 14px; }
+.order-info a { color: var(--brand); font-weight: 600; }
+.order-note { font-size: 13px; font-weight: 600; color: var(--danger); }
+.order-items { width: 100%; border-collapse: collapse; font-size: 14px; }
+.order-items td { padding: 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.order-items td small { display: block; color: var(--muted); font-size: 12px; }
+.order-items .num { text-align: right; white-space: nowrap; padding-left: 12px; font-variant-numeric: tabular-nums; }
+.order-items tfoot td { border-bottom: 0; padding: 3px 0; color: var(--muted); }
+.order-items tfoot .grand td { color: var(--ink); font-weight: 700; font-size: 15px; }
+.order-actions label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.order-actions select { width: auto; }
+.order-text summary { cursor: pointer; font-size: 13px; color: var(--muted); font-weight: 600; }
+.order-text pre {
+  margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--soft);
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.5 var(--font-body);
+}
+
 /* Инструкция «Товары в Excel» */
 .excel-steps { gap: 6px; }
 .excel-steps li::marker { font-weight: 700; color: var(--brand); }

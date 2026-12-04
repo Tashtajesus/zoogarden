@@ -296,6 +296,9 @@ img { max-width: 100%; }
   }
   .done { display: grid; gap: 12px; text-align: left; }
   .done h3 { font-family: var(--font-display); font-size: 18px; margin: 0; }
+  .consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; font-weight: 500; color: var(--muted); cursor: pointer; }
+  .consent input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--brand); }
+  .primary[disabled] { cursor: progress; }
   .order-number { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--brand-soft); font-size: 15px; }
   .order-number b { font-family: var(--font-display); letter-spacing: 0.06em; user-select: all; white-space: nowrap; }
   .phone-copy { font-variant-numeric: tabular-nums; font-weight: 700; user-select: all; }

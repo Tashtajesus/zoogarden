@@ -49,12 +49,32 @@
 
   <div id="appView" hidden>
     <nav class="tabs" aria-label="Разделы">
+      <button class="tab" type="button" data-tab="orders" aria-selected="false">Заказы <span class="tab-count" id="newOrdersCount" hidden></span></button>
       <button class="tab" type="button" data-tab="products" aria-selected="true">Товары</button>
       <button class="tab" type="button" data-tab="categories" aria-selected="false">Категории</button>
       <button class="tab" type="button" data-tab="look" aria-selected="false">Внешний вид</button>
       <button class="tab" type="button" data-tab="settings" aria-selected="false">Настройки</button>
       <button class="tab" type="button" data-tab="data" aria-selected="false">Данные</button>
     </nav>
+
+    <!-- ЗАКАЗЫ -->
+    <section class="panel" id="tab-orders" hidden>
+      <div class="orders-filters">
+        <input class="search" id="orderSearch" type="search" placeholder="Номер, имя или телефон: 42, ZG-00042, Айгерим, 701…" aria-label="Поиск заказа">
+        <select class="search" id="orderStatusFilter" aria-label="Статус"></select>
+        <select class="search" id="orderProductFilter" aria-label="Товар в заказе"></select>
+        <select class="search" id="orderPeriodFilter" aria-label="Период">
+          <option value="all">За всё время</option>
+          <option value="today">Сегодня</option>
+          <option value="7">За 7 дней</option>
+          <option value="30">За 30 дней</option>
+        </select>
+      </div>
+      <p class="muted" id="orderSummary">Загружаем заказы…</p>
+      <div class="order-list" id="orderList"></div>
+      <p class="muted small">Заказ появляется здесь, когда покупатель нажимает «Продолжить» в корзине.
+        Если сообщения в WhatsApp нет — покупатель не нажал «Отправить»: ему можно позвонить.</p>
+    </section>
 
     <!-- ТОВАРЫ -->
     <section class="panel" id="tab-products">
