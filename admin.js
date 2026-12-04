@@ -668,9 +668,49 @@ function renderWhatsappHint() {
   $('#whatsappHint').classList.toggle('danger-text', !ok);
 }
 
+// Предпросмотр шаблона на выдуманном заказе
+function renderTemplatePreview() {
+  const sample = {
+    'магазин': data.settings.name,
+    'товары': [
+      `1. Sirius Сухой корм для кошек, 1,5 кг — 2 шт × ${formatPrice(6900)} = ${formatPrice(13800)}`,
+      `2. Pet Toy Мяч с пищалкой, 7 см — 1 шт × ${formatPrice(1500)} = ${formatPrice(1500)}`,
+    ].join('\n'),
+    'сумма': formatPrice(15300),
+    'доставка': 'бесплатно',
+    'итого': formatPrice(15300),
+    'имя': 'Айгерим',
+    'телефон': '+7 701 123 45 67',
+    'получение': 'Адрес: ул. Торайгырова, 64, кв. 12',
+    'адрес': 'ул. Торайгырова, 64, кв. 12',
+    'комментарий': 'Комментарий: позвоните за 10 минут',
+  };
+  $('#templatePreview').textContent = ShopDB.renderOrderTemplate(data.settings.orderTemplate, sample);
+}
+
+// Подсказки-кнопки: {имя}, {товары}… — по нажатию вставляются в шаблон
+$('#placeholderChips').innerHTML = Object.entries(ShopDB.ORDER_PLACEHOLDERS).map(([key, hint]) =>
+  `<button class="placeholder-chip" type="button" data-placeholder="${escapeHtml(key)}" title="${escapeHtml(hint)}">{${escapeHtml(key)}}</button>`).join('');
+
+$('#placeholderChips').addEventListener('click', event => {
+  const chip = event.target.closest('[data-placeholder]');
+  if (!chip) return;
+  const textarea = $('#orderTemplate');
+  // setRangeText вставляет текст на место курсора (или вместо выделения)
+  textarea.setRangeText(`{${chip.dataset.placeholder}}`, textarea.selectionStart, textarea.selectionEnd, 'end');
+  textarea.focus();
+  textarea.dispatchEvent(new Event('input', { bubbles: true }));   // сохранить и обновить предпросмотр
+});
+
+$('#templateReset').addEventListener('click', () => {
+  $('#orderTemplate').value = ShopDB.DEFAULT_ORDER_TEMPLATE;
+  $('#orderTemplate').dispatchEvent(new Event('input', { bubbles: true }));
+});
+
 function fillSettings() {
   $$('#settingsForm [data-setting]').forEach(field => { field.value = data.settings[field.dataset.setting]; });
   renderWhatsappHint();
+  renderTemplatePreview();
 }
 
 $('#settingsForm').addEventListener('input', event => {
@@ -686,6 +726,7 @@ $('#settingsForm').addEventListener('input', event => {
 
   data.settings[field.dataset.setting] = value;
   renderWhatsappHint();
+  renderTemplatePreview();
   saveConfigSoon();
 });
 

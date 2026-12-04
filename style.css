@@ -103,6 +103,43 @@ img { max-width: 100%; }
     font-size: 12px; display: inline-grid; place-items: center; padding: 0 6px; font-variant-numeric: tabular-nums;
   }
 
+  /* Кнопки в шапке: «Контакты», Instagram, корзина */
+  .header-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .head-btn {
+    display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 9px 14px;
+    border: 1px solid color-mix(in srgb, var(--header-ink) 35%, transparent);
+    background: transparent; color: var(--header-ink); font-weight: 700; text-decoration: none;
+  }
+  .head-btn:hover { background: color-mix(in srgb, var(--header-ink) 12%, transparent); }
+  .head-btn svg { width: 18px; height: 18px; flex: none; }
+  .head-btn.icon-only { padding: 9px; }
+  /* На узком экране — только значки, без подписей */
+  @media (max-width: 600px) {
+    .header .wrap { gap: 8px; }
+    .head-btn span, .cart-btn > span:not(.cart-count) { display: none; }
+    .head-btn, .cart-btn { padding: 9px; }
+    .header-actions { gap: 6px; }
+    .logo-name { font-size: 15px; }
+  }
+
+  /* Окно «Контакты» */
+  .contacts {
+    border: 0; padding: 0; border-radius: 16px; width: min(420px, calc(100% - 24px));
+    background: var(--bg); color: var(--ink); box-shadow: var(--shadow);
+  }
+  .contacts::backdrop { background: rgba(10, 20, 17, 0.45); }
+  .contacts-body { padding: 14px 18px 18px; display: grid; gap: 8px; }
+  .contact-row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink); text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  a.contact-row:hover { border-color: var(--brand); }
+  .contact-row svg { width: 22px; height: 22px; flex: none; color: var(--brand); }
+  .contact-row span { display: grid; font-weight: 600; }
+  .contact-row small { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .map-btn { margin-top: 4px; }
+
   /* ---------- Вступление ---------- */
   .intro { padding-block: 28px 8px; display: grid; gap: 14px; }
   .demo-note {

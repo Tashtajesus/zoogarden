@@ -15,10 +15,54 @@
   const SDK_URL = 'https://www.gstatic.com/firebasejs/10.12.2/';
   const FALLBACK_CATEGORY = 'Разное';   // сюда попадают товары без категории
 
+  /* ---------- Шаблон сообщения о заказе в WhatsApp ----------
+     Слова в фигурных скобках сайт заменяет данными заказа. Шаблон меняется в админке → «Настройки» */
+  const DEFAULT_ORDER_TEMPLATE = [
+    'Здравствуйте! Новый заказ с сайта {магазин}:',
+    '',
+    '{товары}',
+    '',
+    'Товары: {сумма}',
+    'Доставка: {доставка}',
+    'Итого: {итого}',
+    '',
+    'Имя: {имя}',
+    'Телефон: {телефон}',
+    '{получение}',
+    '{комментарий}',
+  ].join('\n');
+
+  // Какие подстановки бывают — для подсказки в админке
+  const ORDER_PLACEHOLDERS = {
+    'магазин': 'название магазина',
+    'товары': 'список товаров с количеством и ценой',
+    'сумма': 'сумма за товары',
+    'доставка': 'стоимость доставки или «бесплатно»',
+    'итого': 'итог к оплате',
+    'имя': 'имя покупателя',
+    'телефон': 'телефон покупателя',
+    'получение': '«Адрес: …» или «Получение: самовывоз»',
+    'адрес': 'только адрес (пусто при самовывозе)',
+    'комментарий': '«Комментарий: …» или ничего',
+  };
+
+  // '{имя}' → 'Айгерим'. Незнакомые слова в скобках остаются как есть,
+  // а лишние пустые строки (например, когда комментария нет) убираются
+  function renderOrderTemplate(template, values) {
+    return String(template || DEFAULT_ORDER_TEMPLATE)
+      .replace(/\{([^{}]+)\}/g, (match, key) => values[key.trim().toLowerCase()] ?? match)
+      .replace(/[ \t]+$/gm, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   const DEFAULTS = {
     settings: {
       name: 'Зоомагазин', city: '', heroTitle: '', whatsapp: '',
       deliveryFee: 0, freeDeliveryFrom: 0, minOrder: 0,
+      // Контакты в шапке сайта (пустое поле на сайте не показывается)
+      phone: '', address: '', hours: '', mapUrl: '', instagram: '',
+      orderTemplate: DEFAULT_ORDER_TEMPLATE,
     },
     theme: {
       mode: 'auto', headerBg: '#1f5f52', headerText: '#ffffff',
@@ -138,7 +182,9 @@
     });
 
     const result = {
-      settings: { ...DEFAULTS.settings, ...(source.settings ?? {}) },
+      // Порядок важен: значения по умолчанию → data.js → сохранённые (база или черновик).
+      // Так новые поля (например, контакты) сразу берутся из data.js, пока их не заполнили в админке.
+      settings: { ...DEFAULTS.settings, ...(window.SHOP_DATA?.settings ?? {}), ...(source.settings ?? {}) },
       theme: { ...DEFAULTS.theme, ...(source.theme ?? {}) },
       categories,
       products,
@@ -273,5 +319,8 @@
     BADGES,
     HIT_BADGE,
     badgeFor,
+    DEFAULT_ORDER_TEMPLATE,
+    ORDER_PLACEHOLDERS,
+    renderOrderTemplate,
   };
 })();

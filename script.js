@@ -207,6 +207,73 @@ function renderHeader() {
     <li>Доставка <b>${formatPrice(SHOP.deliveryFee)}</b></li>
     <li>Бесплатно от <b>${formatPrice(SHOP.freeDeliveryFrom)}</b></li>
     <li>Заказ через <b>WhatsApp</b></li>`;
+
+  renderContacts();
+}
+
+/* ---------- Контакты: кнопка Instagram в шапке и окно «Контакты» ---------- */
+
+// В ссылки пускаем только адреса, начинающиеся с http:// или https://
+const safeUrl = url => (/^https?:\/\//i.test(String(url ?? '').trim()) ? String(url).trim() : '');
+
+// 'https://www.instagram.com/zoogarden_pvl/' → '@zoogarden_pvl'
+function instagramHandle(url) {
+  const name = safeUrl(url).replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').split(/[/?#]/)[0];
+  return name ? `@${name}` : 'Instagram';
+}
+
+// '+7 707 163 97 14' → 'tel:+77071639714' (8 в начале казахстанского номера меняем на +7)
+function phoneHref(phone) {
+  let digits = String(phone ?? '').replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('8')) digits = `7${digits.slice(1)}`;
+  return digits ? `tel:+${digits}` : '';
+}
+
+const ICON = {
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 20.5l1.6-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  insta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg>',
+};
+
+function renderContacts() {
+  const instagram = safeUrl(SHOP.instagram);
+  const mapUrl = safeUrl(SHOP.mapUrl);
+  const tel = phoneHref(SHOP.phone);
+
+  // Кнопка Instagram в шапке
+  $('#instagramLink').hidden = !instagram;
+  if (instagram) $('#instagramLink').href = instagram;
+
+  // Строки окна «Контакты»: показываем только заполненные
+  const rows = [];
+  if (tel) {
+    rows.push(`<a class="contact-row" href="${escapeHtml(tel)}">${ICON.phone}
+      <span><small>Телефон</small>${escapeHtml(SHOP.phone)}</span></a>`);
+  }
+  if (/^7\d{10}$/.test(SHOP.whatsapp)) {
+    rows.push(`<a class="contact-row" href="https://wa.me/${escapeHtml(SHOP.whatsapp)}" target="_blank" rel="noopener">${ICON.chat}
+      <span><small>WhatsApp</small>Написать нам</span></a>`);
+  }
+  if (SHOP.address) {
+    rows.push(`<div class="contact-row">${ICON.pin}
+      <span><small>Адрес</small>${escapeHtml([SHOP.city, SHOP.address].filter(Boolean).join(', '))}</span></div>`);
+  }
+  if (SHOP.hours) {
+    rows.push(`<div class="contact-row">${ICON.clock}
+      <span><small>Часы работы</small>${escapeHtml(SHOP.hours)}</span></div>`);
+  }
+  if (instagram) {
+    rows.push(`<a class="contact-row" href="${escapeHtml(instagram)}" target="_blank" rel="noopener">${ICON.insta}
+      <span><small>Instagram</small>${escapeHtml(instagramHandle(instagram))}</span></a>`);
+  }
+  const mapButton = mapUrl
+    ? `<a class="primary map-btn" href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener">Открыть на карте 2ГИС</a>`
+    : '';
+
+  $('#contactsBody').innerHTML = rows.join('') + mapButton;
+  $('#openContacts').hidden = rows.length === 0 && !mapButton;
 }
 
 // Картинка товара: фото, если есть, иначе цветная плитка с рисунком
@@ -438,34 +505,31 @@ function renderAll() {
 /* =========================================================
    6. ЗАКАЗ — собираем текст и ссылку на WhatsApp
    ========================================================= */
+// Текст заказа собирается по шаблону из админки («Настройки» → «Сообщение о заказе»)
 function buildOrderText(client) {
   const subtotal = getSubtotal();
   const delivery = getDeliveryCost(subtotal, client.method);
+  const isPickup = client.method === 'pickup';
 
-  const lines = ['Здравствуйте! Новый заказ с сайта:', ''];
-
-  let number = 1;
-  for (const [id, qty] of cart) {
+  const items = [...cart].map(([id, qty], index) => {
     const product = getProduct(id);
     const price = finalPrice(product);
     const note = hasDiscount(product) ? ` (скидка ${product.discount}%)` : '';
-    lines.push(`${number}. ${product.brand} ${product.name}, ${product.size} — ${qty} шт × ${formatPrice(price)}${note} = ${formatPrice(price * qty)}`);
-    number++;
-  }
+    return `${index + 1}. ${product.brand} ${product.name}, ${product.size} — ${qty} шт × ${formatPrice(price)}${note} = ${formatPrice(price * qty)}`;
+  });
 
-  lines.push(
-    '',
-    `Товары: ${formatPrice(subtotal)}`,
-    `Доставка: ${delivery === 0 ? 'бесплатно' : formatPrice(delivery)}`,
-    `Итого: ${formatPrice(subtotal + delivery)}`,
-    '',
-    `Имя: ${client.name}`,
-    `Телефон: ${client.phone}`,
-    client.method === 'pickup' ? 'Получение: самовывоз' : `Адрес: ${client.address}`,
-  );
-  if (client.comment) lines.push(`Комментарий: ${client.comment}`);
-
-  return lines.join('\n');
+  return ShopDB.renderOrderTemplate(SHOP.orderTemplate, {
+    'магазин': SHOP.name,
+    'товары': items.join('\n'),
+    'сумма': formatPrice(subtotal),
+    'доставка': delivery === 0 ? 'бесплатно' : formatPrice(delivery),
+    'итого': formatPrice(subtotal + delivery),
+    'имя': client.name,
+    'телефон': client.phone,
+    'получение': isPickup ? 'Получение: самовывоз' : `Адрес: ${client.address}`,
+    'адрес': isPickup ? '' : client.address,
+    'комментарий': client.comment ? `Комментарий: ${client.comment}` : '',
+  });
 }
 
 function handleOrderSubmit(event) {
@@ -557,6 +621,13 @@ $('#drawer').addEventListener('change', event => {
 });
 
 $('#drawer').addEventListener('submit', handleOrderSubmit);
+
+// Окно «Контакты» — встроенный <dialog>: showModal() сам затемняет фон и закрывается по Esc
+$('#openContacts').addEventListener('click', () => $('#contactsDialog').showModal());
+$('#closeContacts').addEventListener('click', () => $('#contactsDialog').close());
+$('#contactsDialog').addEventListener('click', event => {
+  if (event.target === event.currentTarget) event.currentTarget.close();   // клик по затемнённому фону
+});
 
 $('#openCart').addEventListener('click', openDrawer);
 $('#closeCart').addEventListener('click', closeDrawer);

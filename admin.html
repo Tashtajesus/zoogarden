@@ -182,6 +182,47 @@
             <input id="minOrder" data-setting="minOrder" data-number type="number" min="0" step="500">
           </div>
         </div>
+
+        <h2>Сообщение о заказе в WhatsApp</h2>
+        <p class="muted small">Этот текст сайт подставит в WhatsApp, покупателю останется нажать «Отправить».
+          Слова в фигурных скобках заменятся данными заказа — нажмите на подсказку, чтобы вставить её туда, где стоит курсор.</p>
+        <div class="placeholder-chips" id="placeholderChips"></div>
+        <div class="field">
+          <label for="orderTemplate">Шаблон</label>
+          <textarea id="orderTemplate" data-setting="orderTemplate" rows="12" spellcheck="false"></textarea>
+        </div>
+        <div class="row-buttons">
+          <button class="btn ghost small" id="templateReset" type="button">Вернуть стандартный текст</button>
+        </div>
+        <div class="field">
+          <span class="field-title">Так увидит магазин (пример заказа)</span>
+          <pre class="template-preview" id="templatePreview"></pre>
+        </div>
+
+        <h2>Контакты</h2>
+        <p class="muted small">Показываются на сайте по кнопке «Контакты» в шапке. Пустые поля не показываются.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="phone">Телефон магазина</label>
+            <input id="phone" data-setting="phone" type="tel" placeholder="+7 707 163 97 14">
+          </div>
+          <div class="field">
+            <label for="hours">Часы работы</label>
+            <input id="hours" data-setting="hours" placeholder="Ежедневно 10:00–20:00">
+          </div>
+        </div>
+        <div class="field">
+          <label for="address">Адрес</label>
+          <input id="address" data-setting="address" placeholder="Улица, дом, этаж">
+        </div>
+        <div class="field">
+          <label for="mapUrl">Ссылка на карту (2ГИС)</label>
+          <input id="mapUrl" data-setting="mapUrl" type="url" placeholder="https://2gis.kz/pavlodar/firm/…">
+        </div>
+        <div class="field">
+          <label for="instagram">Instagram (ссылка на страницу)</label>
+          <input id="instagram" data-setting="instagram" type="url" placeholder="https://www.instagram.com/…">
+        </div>
       </div>
     </section>
 

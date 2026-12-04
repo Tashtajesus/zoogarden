@@ -144,6 +144,21 @@ h2 { font-size: 15px; }
   display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   background: var(--soft); border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 2px;
 }
+/* Шаблон сообщения о заказе */
+.placeholder-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.placeholder-chip {
+  border: 1px solid var(--line); background: var(--soft); color: var(--ink); border-radius: 999px;
+  padding: 3px 10px; font-size: 13px; font-weight: 600; font-family: ui-monospace, Consolas, monospace;
+}
+.placeholder-chip:hover { border-color: var(--brand); }
+#orderTemplate { font-family: ui-monospace, Consolas, monospace; font-size: 13px; line-height: 1.5; }
+.field-title { font-size: 13px; font-weight: 600; }
+.template-preview {
+  margin: 0; padding: 12px 14px; border-radius: 12px; background: #e7f6dd; color: #17302a;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 13px/1.55 var(--font-body);
+  border: 1px solid #cbe8b8;
+}
+
 /* Выбор плашки в окне товара */
 .badge-field { border: 0; padding: 0; margin: 0; }
 .badge-field legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 6px; }
