@@ -165,8 +165,8 @@ img { max-width: 100%; }
     position: absolute; top: 10px; left: 10px; background: var(--accent); color: var(--on-accent);
     font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border-radius: 6px; padding: 3px 8px;
   }
-  /* Плашка «Скидка» — картинка из img/sale-badge.svg в правом верхнем углу */
-  .tile .sale-badge {
+  /* Плашка в правом верхнем углу (картинки из img, список в db.js → BADGES) */
+  .tile .corner-badge {
     position: absolute; top: 8px; right: 8px; z-index: 1;
     width: clamp(64px, 36%, 100px); height: auto; object-fit: contain;
     pointer-events: none; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));

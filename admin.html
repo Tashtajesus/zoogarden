@@ -221,6 +221,7 @@
           <p class="muted small">Скачайте таблицу, поправьте цены и скидки или допишите новые строки и загрузите обратно.
             Строки с ID обновят существующие товары, строки без ID станут новыми товарами. Товары, которых нет в файле, не удаляются.
             Категорию пишите путём через «›», «&gt;» или «/»: <code>Для кошек › Сухой корм › Для стерилизованных</code>. Новые категории создадутся сами.
+            В колонке «Плашка» пишите «Скидка», «Акция», «Хит», «нет» или оставьте пусто (авто).
             Фото в Excel не попадают и при загрузке остаются прежними.</p>
           <div class="row-buttons">
             <button class="btn ghost" id="excelExportBtn" type="button">Скачать товары в Excel</button>
@@ -305,6 +306,10 @@
         </div>
       </div>
       <p class="muted small" id="discountHint"></p>
+      <fieldset class="field badge-field">
+        <legend>Плашка на карточке</legend>
+        <div class="badge-picker" id="badgePicker"></div>
+      </fieldset>
       <div class="field">
         <label for="pDescription">Описание</label>
         <textarea id="pDescription" rows="3" placeholder="Для кого, состав, особенности"></textarea>

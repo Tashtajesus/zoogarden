@@ -144,6 +144,23 @@ h2 { font-size: 15px; }
   display: inline-block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   background: var(--soft); border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: 2px;
 }
+/* Выбор плашки в окне товара */
+.badge-field { border: 0; padding: 0; margin: 0; }
+.badge-field legend { font-size: 13px; font-weight: 600; padding: 0; margin-bottom: 6px; }
+.badge-picker { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.badge-option {
+  position: relative; display: grid; gap: 6px; justify-items: center; text-align: center; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 6px; background: var(--surface);
+}
+.badge-option input { position: absolute; opacity: 0; pointer-events: none; }
+.badge-option:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); background: var(--soft); }
+.badge-option:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
+.badge-visual { height: 34px; display: grid; place-items: center; }
+.badge-visual img { max-height: 34px; max-width: 84px; }
+.badge-note { font-size: 11px; color: var(--muted); line-height: 1.2; }
+.badge-name { font-size: 12px; font-weight: 700; }
+.row-badge { height: 18px; width: auto; margin-left: 6px; vertical-align: -4px; }
+
 .tag.sale { background: color-mix(in srgb, var(--danger) 16%, transparent); color: var(--danger); }
 .row-price s { color: var(--muted); font-weight: 500; margin-right: 4px; }
 .empty { text-align: center; color: var(--muted); padding: 32px 0; margin: 0; }

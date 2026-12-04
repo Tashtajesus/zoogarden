@@ -6,16 +6,13 @@
 const isPreview = new URLSearchParams(location.search).has('preview');
 
 // Общие функции из db.js: дерево категорий и скидки работают одинаково на сайте и в админке
-const { childrenOf, pathTo, subtreeIds, hasDiscount, finalPrice } = ShopDB;
+// Плашки на карточке (badgeFor) настраиваются в db.js, список BADGES
+const { childrenOf, pathTo, subtreeIds, hasDiscount, finalPrice, badgeFor } = ShopDB;
 
 let SHOP = {};        // настройки: название, номер WhatsApp, доставка
 let THEME = {};       // оформление: цвета, логотип, тема
 let categories = [];  // дерево категорий (плоский список с parent)
 let products = [];    // массив товаров
-
-// Плашка «Скидка» в углу карточки. Чтобы поставить свою картинку,
-// замените файл img/sale-badge.svg или впишите сюда путь к своему файлу, например 'img/sale-badge.png'
-const SALE_BADGE = 'img/sale-badge.svg';
 
 /* Рисунки-заглушки для товаров без фото (SVG) */
 const ICONS = {
@@ -215,7 +212,9 @@ function renderHeader() {
 // Картинка товара: фото, если есть, иначе цветная плитка с рисунком
 function productTile(product) {
   const hit = product.hit ? '<span class="badge">Хит</span>' : '';
-  const sale = hasDiscount(product) ? `<img class="sale-badge" src="${SALE_BADGE}" alt="Скидка">` : '';
+  // Плашка в углу: выбранная в админке, а при «Авто» — «Скидка», пока действует скидка
+  const badge = badgeFor(product);
+  const sale = badge ? `<img class="corner-badge" src="${escapeHtml(badge.src)}" alt="${escapeHtml(badge.label)}">` : '';
   if (product.image) {
     return `<div class="tile has-photo">${hit}${sale}<img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy"></div>`;
   }

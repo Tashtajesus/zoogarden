@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="640" viewBox="0 0 1920 640" role="img" aria-labelledby="hit-title">
+  <title id="hit-title">ХИТ</title>
+  <defs>
+    <linearGradient id="gold-rim" x1="0" y1="0" x2="120" y2="640" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b5750d"/>
+      <stop offset="0.016" stop-color="#fff2ab"/>
+      <stop offset="0.04" stop-color="#d8951d"/>
+      <stop offset="0.48" stop-color="#ffe388"/>
+      <stop offset="0.84" stop-color="#b77712"/>
+      <stop offset="0.97" stop-color="#ffdd78"/>
+      <stop offset="1" stop-color="#8f4f02"/>
+    </linearGradient>
+    <linearGradient id="gold-metal" x1="600" y1="-350" x2="1350" y2="950" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a4680b"/>
+      <stop offset="0.12" stop-color="#bc7b14"/>
+      <stop offset="0.24" stop-color="#eeb546"/>
+      <stop offset="0.33" stop-color="#fff5ae"/>
+      <stop offset="0.39" stop-color="#f9d26e"/>
+      <stop offset="0.48" stop-color="#e2a238"/>
+      <stop offset="0.58" stop-color="#ffe18a"/>
+      <stop offset="0.65" stop-color="#fff9ce"/>
+      <stop offset="0.73" stop-color="#e8b143"/>
+      <stop offset="0.84" stop-color="#b57814"/>
+      <stop offset="1" stop-color="#f9d26a"/>
+    </linearGradient>
+    <linearGradient id="gold-edge-light" x1="0" y1="0" x2="0" y2="640" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff6bf" stop-opacity="0.95"/>
+      <stop offset="0.19" stop-color="#ffe08a" stop-opacity="0.2"/>
+      <stop offset="0.72" stop-color="#7d4100" stop-opacity="0.18"/>
+      <stop offset="0.96" stop-color="#fff4ad" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#8e4b00" stop-opacity="0.7"/>
+    </linearGradient>
+    <linearGradient id="espresso" x1="0" y1="160" x2="0" y2="525" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#401600"/>
+      <stop offset="1" stop-color="#522000"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="640" rx="180" fill="url(#gold-rim)"/>
+  <rect x="12" y="12" width="1896" height="616" rx="168" fill="url(#gold-metal)" stroke="url(#gold-edge-light)" stroke-width="5"/>
+  <path d="M180 9H1740C1834 9 1911 86 1911 180" fill="none" stroke="#fff3b5" stroke-width="3" stroke-linecap="round" opacity="0.78"/>
+  <path d="M9 460C9 554 86 631 180 631H1740C1834 631 1911 554 1911 460" fill="none" stroke="#ffdc73" stroke-width="3" opacity="0.8"/>
+  <g aria-hidden="true">
+    <path fill="#fff" d="M32 194C43 98 127 25 239 25C265 25 291 28 301 33C309 37 306 43 298 45C187 63 105 120 53 200C42 219 29 225 32 194Z"/>
+    <path fill="#ffe5a3" d="M166 133C187 91 238 67 285 76C299 78 309 82 310 88C310 94 300 95 292 96C242 104 206 122 182 145C169 157 160 146 166 133Z"/>
+    <path fill="#fff" d="M1784 51C1793 85 1801 91 1834 100C1801 109 1793 117 1784 151C1775 117 1767 109 1734 100C1767 91 1775 85 1784 51Z"/>
+  </g>
+  <path fill="url(#espresso)" d="M497.13 334.26L382.29 159L506.87 159L571.78 271.6L634.69 159L758.03 159L644.18 336.26L768.76 525L641.68 525L569.53 407.41L497.13 525L370.8 525L497.13 334.26M1049.88 159L1155.48 159L1155.48 525L1049.13 525L1049.13 324.02L912.07 525L805.46 525L805.46 159L912.07 159L912.07 361.47L1049.88 159M1205.41 249.38L1205.41 159L1549.2 159L1549.2 249.38L1433.85 249.38L1433.85 525L1320.76 525L1320.76 249.38L1205.41 249.38"/>
+</svg>

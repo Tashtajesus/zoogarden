@@ -8,7 +8,14 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => document.querySelectorAll(selector);
 
 // Общие функции из db.js: дерево категорий и скидки работают одинаково на сайте и в админке
-const { childrenOf, pathTo, subtreeIds, newCategoryId, hasDiscount, finalPrice, FALLBACK_CATEGORY } = ShopDB;
+const { childrenOf, pathTo, subtreeIds, newCategoryId, hasDiscount, finalPrice, FALLBACK_CATEGORY, BADGES, badgeFor } = ShopDB;
+
+// Варианты плашки в окне товара: два особых + все картинки из BADGES
+const BADGE_CHOICES = [
+  { id: '', label: 'Авто', note: 'при скидке — «Скидка»' },
+  { id: 'none', label: 'Без плашки', note: 'даже при скидке' },
+  ...BADGES,
+];
 
 const escapeHtml = text => String(text ?? '').replace(/[&<>"]/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
@@ -162,6 +169,12 @@ function priceCell(product) {
   return `<s>${formatPrice(product.price)}</s> ${formatPrice(finalPrice(product))}`;
 }
 
+// Маленькая копия плашки в списке товаров
+function badgeThumb(product) {
+  const badge = badgeFor(product);
+  return badge ? `<img class="row-badge" src="${escapeHtml(badge.src)}" alt="${escapeHtml(badge.label)}" title="Плашка: ${escapeHtml(badge.label)}">` : '';
+}
+
 function discountTag(product) {
   if (hasDiscount(product)) return `<span class="tag sale">−${product.discount}%</span>`;
   if (product.discount > 0) return '<span class="tag">скидка закончилась</span>';
@@ -196,7 +209,7 @@ function renderProducts() {
       <div class="product-row">
         <div class="thumb">${product.image ? `<img src="${escapeHtml(product.image)}" alt="">` : 'нет фото'}</div>
         <div>
-          <div class="row-title">${escapeHtml(product.name)}${product.hit ? '<span class="tag">Хит</span>' : ''}${discountTag(product)}</div>
+          <div class="row-title">${escapeHtml(product.name)}${product.hit ? '<span class="tag">Хит</span>' : ''}${discountTag(product)}${badgeThumb(product)}</div>
           <div class="row-sub">${escapeHtml(sub)}</div>
         </div>
         <div class="row-price">${priceCell(product)}</div>
@@ -262,9 +275,19 @@ function renderDiscountHint() {
   $('#discountHint').textContent = text;
 }
 
+// Кнопки-картинки для выбора плашки (рисуются один раз)
+$('#badgePicker').innerHTML = BADGE_CHOICES.map(choice => `
+  <label class="badge-option">
+    <input type="radio" name="pBadge" value="${escapeHtml(choice.id)}">
+    <span class="badge-visual">${choice.src
+      ? `<img src="${escapeHtml(choice.src)}" alt="">`
+      : `<span class="badge-note">${escapeHtml(choice.note)}</span>`}</span>
+    <span class="badge-name">${escapeHtml(choice.label)}</span>
+  </label>`).join('');
+
 function openEditor(id) {
   editingId = id;
-  const empty = { name: '', brand: '', size: '', categoryId: '', price: '', description: '', image: '', hit: false, discount: 0, discountUntil: '' };
+  const empty = { name: '', brand: '', size: '', categoryId: '', price: '', description: '', image: '', hit: false, discount: 0, discountUntil: '', badge: '' };
   const product = id ? data.products.find(item => item.id === id) : empty;
 
   $('#dialogTitle').textContent = id ? 'Изменить товар' : 'Новый товар';
@@ -277,6 +300,7 @@ function openEditor(id) {
   $('#pDiscountUntil').value = product.discountUntil;
   $('#pDescription').value = product.description;
   $('#pHit').checked = product.hit;
+  $$('input[name="pBadge"]').forEach(input => { input.checked = input.value === (product.badge ?? ''); });
   $('#productError').textContent = '';
   renderDiscountHint();
 
@@ -341,6 +365,7 @@ $('#productForm').addEventListener('submit', async event => {
     description: $('#pDescription').value.trim(),
     image: formImage,
     hit: $('#pHit').checked,
+    badge: $('input[name="pBadge"]:checked')?.value ?? '',
   };
 
   if (editingId) {
@@ -680,8 +705,18 @@ const EXCEL_COLUMNS = {
   discount: 'Скидка %',
   discountUntil: 'Скидка до',
   hit: 'Хит',
+  badge: 'Плашка',
   description: 'Описание',
 };
+
+// Плашка в ячейке Excel: пусто — авто, «нет» — без плашки, иначе название («Акция»)
+const badgeToCell = badge => (badge === 'none' ? 'нет' : BADGES.find(item => item.id === badge)?.label ?? '');
+function cellToBadge(value) {
+  const text = String(value ?? '').trim().toLowerCase();
+  if (!text || text === 'авто') return '';
+  if (['нет', 'без плашки', 'none'].includes(text)) return 'none';
+  return BADGES.find(item => item.label.toLowerCase() === text || item.id === text)?.id ?? '';
+}
 
 let xlsxPromise = null;
 function loadXlsx() {
@@ -754,11 +789,12 @@ $('#excelExportBtn').addEventListener('click', async () => {
       [EXCEL_COLUMNS.discount]: product.discount || '',
       [EXCEL_COLUMNS.discountUntil]: isoToRu(product.discountUntil),
       [EXCEL_COLUMNS.hit]: product.hit ? 'да' : '',
+      [EXCEL_COLUMNS.badge]: badgeToCell(product.badge),
       [EXCEL_COLUMNS.description]: product.description,
     }));
 
     const productsSheet = XLSX.utils.json_to_sheet(rows, { header: Object.values(EXCEL_COLUMNS) });
-    productsSheet['!cols'] = [8, 45, 14, 10, 45, 10, 9, 12, 6, 60].map(width => ({ wch: width }));
+    productsSheet['!cols'] = [8, 45, 14, 10, 45, 10, 9, 12, 6, 16, 60].map(width => ({ wch: width }));
 
     // Второй лист — подсказка: все существующие категории
     const categoriesSheet = XLSX.utils.json_to_sheet(
@@ -815,6 +851,7 @@ $('#excelImportFile').addEventListener('change', async event => {
         discount,
         discountUntil: discount ? cellToIsoDate(row[EXCEL_COLUMNS.discountUntil]) : '',
         hit: cellToBoolean(row[EXCEL_COLUMNS.hit]),
+        badge: cellToBadge(row[EXCEL_COLUMNS.badge]),
         description: String(row[EXCEL_COLUMNS.description]).trim(),
       });
     });
