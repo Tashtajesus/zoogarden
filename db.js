@@ -32,6 +32,12 @@
     '{комментарий}',
   ].join('\n');
 
+  // Прежний стандартный шаблон (до номера заказа). Если в базе лежит он без изменений,
+  // сайт сам подставит новый — с {номер}. Изменённые вручную шаблоны не трогаем.
+  const OLD_DEFAULT_TEMPLATES = [
+    DEFAULT_ORDER_TEMPLATE.replace('Новый заказ № {номер} с сайта', 'Новый заказ с сайта'),
+  ];
+
   // Какие подстановки бывают — для подсказки в админке
   const ORDER_PLACEHOLDERS = {
     'номер': 'номер заказа: день, месяц и 5 символов, например 0412-K7RMX',
@@ -182,10 +188,19 @@
       };
     });
 
+    // Порядок важен: значения по умолчанию → data.js → сохранённые (база или черновик).
+    // Так новые поля (например, контакты) сразу берутся из data.js, пока их не сохранили в админке.
+    const fileSettings = window.SHOP_DATA?.settings ?? {};
+    const settings = { ...DEFAULTS.settings, ...fileSettings, ...(source.settings ?? {}) };
+    // Без названия шапка выглядит пустой — берём название из data.js
+    if (!String(settings.name ?? '').trim()) settings.name = fileSettings.name || DEFAULTS.settings.name;
+    // Нетронутый старый стандартный шаблон → новый, с номером заказа
+    if (!settings.orderTemplate || OLD_DEFAULT_TEMPLATES.includes(settings.orderTemplate)) {
+      settings.orderTemplate = DEFAULT_ORDER_TEMPLATE;
+    }
+
     const result = {
-      // Порядок важен: значения по умолчанию → data.js → сохранённые (база или черновик).
-      // Так новые поля (например, контакты) сразу берутся из data.js, пока их не заполнили в админке.
-      settings: { ...DEFAULTS.settings, ...(window.SHOP_DATA?.settings ?? {}), ...(source.settings ?? {}) },
+      settings,
       theme: { ...DEFAULTS.theme, ...(source.theme ?? {}) },
       categories,
       products,
