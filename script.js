@@ -7,7 +7,7 @@ const isPreview = new URLSearchParams(location.search).has('preview');
 
 // Общие функции из db.js: дерево категорий и скидки работают одинаково на сайте и в админке
 // Плашки на карточке (badgeFor) настраиваются в db.js, список BADGES
-const { childrenOf, pathTo, subtreeIds, hasDiscount, finalPrice, badgeFor } = ShopDB;
+const { childrenOf, pathTo, subtreeIds, hasDiscount, finalPrice, badgeFor, HIT_BADGE } = ShopDB;
 
 let SHOP = {};        // настройки: название, номер WhatsApp, доставка
 let THEME = {};       // оформление: цвета, логотип, тема
@@ -211,8 +211,9 @@ function renderHeader() {
 
 // Картинка товара: фото, если есть, иначе цветная плитка с рисунком
 function productTile(product) {
-  const hit = product.hit ? '<span class="badge">Хит</span>' : '';
-  // Плашка в углу: выбранная в админке, а при «Авто» — «Скидка», пока действует скидка
+  // Слева сверху — «Хит» (галочка в админке), справа сверху — плашка «Скидка»/«Акция», если выбрана.
+  // Включаются отдельно и могут стоять одновременно.
+  const hit = product.hit ? `<img class="hit-badge" src="${HIT_BADGE.src}" alt="${HIT_BADGE.label}">` : '';
   const badge = badgeFor(product);
   const sale = badge ? `<img class="corner-badge" src="${escapeHtml(badge.src)}" alt="${escapeHtml(badge.label)}">` : '';
   if (product.image) {

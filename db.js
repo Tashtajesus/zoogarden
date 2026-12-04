@@ -75,24 +75,20 @@
     hasDiscount(product) ? Math.round(product.price * (100 - product.discount) / 100) : product.price;
 
   /* ---------- Плашки на карточке ----------
-     Чтобы добавить новую: положите картинку в папку img и допишите строку в этот список */
+     Справа сверху — плашка на выбор (или никакой). Чтобы добавить новую:
+     положите картинку в папку img и допишите строку в этот список */
   const BADGES = [
-    { id: 'skidka',   label: 'Скидка', src: 'img/skidka.svg' },
-    { id: 'aktsiya',  label: 'Акция',  src: 'img/aktsiya.svg' },
-    { id: 'hit-gold', label: 'Хит',    src: 'img/hit-gold.svg' },
+    { id: 'skidka',  label: 'Скидка', src: 'img/skidka.svg' },
+    { id: 'aktsiya', label: 'Акция',  src: 'img/aktsiya.svg' },
   ];
-  const AUTO_BADGE = 'skidka';   // какую плашку показывать при скидке, если выбрано «Авто»
+  // Слева сверху — метка «Хит», включается отдельной галочкой (product.hit)
+  const HIT_BADGE = { label: 'Хит', src: 'img/hit-gold.svg' };
 
-  // product.badge: '' — авто, 'none' — без плашки, иначе id из BADGES
-  function badgeFor(product) {
-    if (product.badge === 'none') return null;
-    const chosen = BADGES.find(badge => badge.id === product.badge);
-    if (chosen) return chosen;
-    return hasDiscount(product) ? BADGES.find(badge => badge.id === AUTO_BADGE) : null;
-  }
+  // product.badge: '' — без плашки, иначе id из BADGES
+  const badgeFor = product => BADGES.find(badge => badge.id === product.badge) ?? null;
 
-  const cleanBadge = value =>
-    value === 'none' || BADGES.some(badge => badge.id === value) ? value : '';
+  // Всё, чего нет в списке (в том числе старые значения), превращается в «без плашки»
+  const cleanBadge = value => (BADGES.some(badge => badge.id === value) ? value : '');
 
   /* ---------- Приведение данных к одному виду ---------- */
   // Недостающие поля получают значения по умолчанию, id всегда строка (в Firebase id документов — строки).
@@ -275,6 +271,7 @@
     hasDiscount,
     finalPrice,
     BADGES,
+    HIT_BADGE,
     badgeFor,
   };
 })();

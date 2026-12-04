@@ -113,7 +113,7 @@
             <label class="color-field"><input type="color" id="headerBg" data-color="headerBg"><span>Фон шапки<code id="headerBgValue"></code></span></label>
             <label class="color-field"><input type="color" id="headerText" data-color="headerText"><span>Текст в шапке<code id="headerTextValue"></code></span></label>
             <label class="color-field"><input type="color" id="brandColor" data-color="brand"><span>Кнопки<code id="brandValue"></code></span></label>
-            <label class="color-field"><input type="color" id="accentColor" data-color="accent"><span>Акцент: корзина, «Хит»<code id="accentValue"></code></span></label>
+            <label class="color-field"><input type="color" id="accentColor" data-color="accent"><span>Акцент: кнопка корзины<code id="accentValue"></code></span></label>
           </div>
 
           <h2>Тема страницы</h2>
@@ -221,7 +221,7 @@
           <p class="muted small">Скачайте таблицу, поправьте цены и скидки или допишите новые строки и загрузите обратно.
             Строки с ID обновят существующие товары, строки без ID станут новыми товарами. Товары, которых нет в файле, не удаляются.
             Категорию пишите путём через «›», «&gt;» или «/»: <code>Для кошек › Сухой корм › Для стерилизованных</code>. Новые категории создадутся сами.
-            В колонке «Плашка» пишите «Скидка», «Акция», «Хит», «нет» или оставьте пусто (авто).
+            В колонке «Плашка» пишите «Скидка» или «Акция», пусто — без плашки. В колонке «Хит» — «да» или пусто.
             Фото в Excel не попадают и при загрузке остаются прежними.</p>
           <div class="row-buttons">
             <button class="btn ghost" id="excelExportBtn" type="button">Скачать товары в Excel</button>
@@ -307,14 +307,14 @@
       </div>
       <p class="muted small" id="discountHint"></p>
       <fieldset class="field badge-field">
-        <legend>Плашка на карточке</legend>
+        <legend>Плашка справа вверху</legend>
         <div class="badge-picker" id="badgePicker"></div>
       </fieldset>
       <div class="field">
         <label for="pDescription">Описание</label>
         <textarea id="pDescription" rows="3" placeholder="Для кого, состав, особенности"></textarea>
       </div>
-      <label class="check"><input type="checkbox" id="pHit"> Показывать метку «Хит»</label>
+      <label class="check"><input type="checkbox" id="pHit"> Показывать метку <img class="row-badge" src="img/hit-gold.svg" alt="«Хит»"> слева вверху</label>
       <p class="error" id="productError"></p>
     </div>
     <div class="dialog-foot">

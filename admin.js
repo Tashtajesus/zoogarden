@@ -8,12 +8,11 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => document.querySelectorAll(selector);
 
 // Общие функции из db.js: дерево категорий и скидки работают одинаково на сайте и в админке
-const { childrenOf, pathTo, subtreeIds, newCategoryId, hasDiscount, finalPrice, FALLBACK_CATEGORY, BADGES, badgeFor } = ShopDB;
+const { childrenOf, pathTo, subtreeIds, newCategoryId, hasDiscount, finalPrice, FALLBACK_CATEGORY, BADGES, HIT_BADGE, badgeFor } = ShopDB;
 
-// Варианты плашки в окне товара: два особых + все картинки из BADGES
+// Варианты плашки в окне товара: «Без плашки» + все картинки из BADGES
 const BADGE_CHOICES = [
-  { id: '', label: 'Авто', note: 'при скидке — «Скидка»' },
-  { id: 'none', label: 'Без плашки', note: 'даже при скидке' },
+  { id: '', label: 'Без плашки' },
   ...BADGES,
 ];
 
@@ -209,7 +208,7 @@ function renderProducts() {
       <div class="product-row">
         <div class="thumb">${product.image ? `<img src="${escapeHtml(product.image)}" alt="">` : 'нет фото'}</div>
         <div>
-          <div class="row-title">${escapeHtml(product.name)}${product.hit ? '<span class="tag">Хит</span>' : ''}${discountTag(product)}${badgeThumb(product)}</div>
+          <div class="row-title">${escapeHtml(product.name)}${product.hit ? `<img class="row-badge" src="${HIT_BADGE.src}" alt="Хит" title="Метка «Хит»">` : ''}${badgeThumb(product)}${discountTag(product)}</div>
           <div class="row-sub">${escapeHtml(sub)}</div>
         </div>
         <div class="row-price">${priceCell(product)}</div>
@@ -265,7 +264,7 @@ function renderDiscountHint() {
   };
   let text;
   if (!draft.discount) {
-    text = 'Без скидки. Укажите процент, и на карточке товара появится плашка «Скидка».';
+    text = 'Без скидки. Укажите процент, и покупатель увидит старую цену зачёркнутой. Плашку выберите ниже.';
   } else if (!hasDiscount(draft)) {
     text = 'Дата окончания уже прошла: скидка не действует.';
   } else {
@@ -281,7 +280,7 @@ $('#badgePicker').innerHTML = BADGE_CHOICES.map(choice => `
     <input type="radio" name="pBadge" value="${escapeHtml(choice.id)}">
     <span class="badge-visual">${choice.src
       ? `<img src="${escapeHtml(choice.src)}" alt="">`
-      : `<span class="badge-note">${escapeHtml(choice.note)}</span>`}</span>
+      : '<span class="badge-note">ничего в углу</span>'}</span>
     <span class="badge-name">${escapeHtml(choice.label)}</span>
   </label>`).join('');
 
@@ -709,12 +708,10 @@ const EXCEL_COLUMNS = {
   description: 'Описание',
 };
 
-// Плашка в ячейке Excel: пусто — авто, «нет» — без плашки, иначе название («Акция»)
-const badgeToCell = badge => (badge === 'none' ? 'нет' : BADGES.find(item => item.id === badge)?.label ?? '');
+// Плашка в ячейке Excel: название («Скидка», «Акция») или пусто — без плашки
+const badgeToCell = badge => BADGES.find(item => item.id === badge)?.label ?? '';
 function cellToBadge(value) {
   const text = String(value ?? '').trim().toLowerCase();
-  if (!text || text === 'авто') return '';
-  if (['нет', 'без плашки', 'none'].includes(text)) return 'none';
   return BADGES.find(item => item.label.toLowerCase() === text || item.id === text)?.id ?? '';
 }
 
