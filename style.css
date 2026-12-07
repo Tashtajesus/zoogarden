@@ -307,3 +307,13 @@ img { max-width: 100%; }
     .drawer { animation: slide-in 0.22s ease-out; }
     @keyframes slide-in { from { transform: translateX(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
   }
+
+  /* Телефоны: iPhone (Safari) сам увеличивает страницу, если шрифт в поле ввода меньше 16 px.
+     Поэтому на сенсорных экранах поля ввода — не меньше 16 px. Увеличение двумя пальцами остаётся. */
+  @media (pointer: coarse), (max-width: 768px) {
+    input, select, textarea { font-size: 16px !important; }
+  }
+
+  /* Двойное нажатие на экран не увеличивает страницу (и кнопки срабатывают без задержки).
+     Увеличение двумя пальцами при этом работает. */
+  html { touch-action: manipulation; }
